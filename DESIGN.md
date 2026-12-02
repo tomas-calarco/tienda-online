@@ -82,7 +82,7 @@ Escala:
 
 ## Movimiento
 
-- **Intro:** pulsera de oro 3D con cierre cajón. Se aprieta el botón, la lengüeta sale de la caja, la pulsera se abre y aparece "tomy.glow" detrás. Se hace con Three.js, dura unos 5 segundos y tiene botón "Saltar" (también se saltea con Esc). Se muestra solo en la primera visita, y nunca si la persona tiene activado "reducir movimiento". Hay dos prototipos para comparar: `prototipos/intro-pulsera/` (fondo crema) y `prototipos/intro-pulsera-noche/` (fondo negro). Falta elegir uno.
+- **Intro:** pulsera de oro 3D con cierre cajón. Se aprieta el botón, la lengüeta sale de la caja, la pulsera se abre y aparece "tomy.glow" detrás. Se hace con Three.js, dura unos 5 segundos y tiene botón "Saltar" (también se saltea con Esc). Se muestra solo en la primera visita, y nunca si la persona tiene activado "reducir movimiento". El prototipo está en `prototipos/intro-pulsera/`.
 - **Scroll del inicio:** foto de fondo fija (sticky) y las secciones de productos suben por encima.
 - **Transiciones:** 200 a 300ms con `ease-out`. Las fotos aparecen con un fundido suave al entrar en pantalla.
 
