@@ -18,6 +18,8 @@ import Proximamente from "./paginas/Proximamente.jsx";
 
 // La intro (y Three.js, que pesa bastante) se descarga solo si hay que mostrarla
 const Intro = lazy(() => import("./componentes/Intro.jsx"));
+// El panel de admin es otra "mini aplicación": se descarga solo si alguien entra a /admin
+const PanelAdmin = lazy(() => import("./admin/PanelAdmin.jsx"));
 
 export default function App() {
   const { pathname } = useLocation();
@@ -27,6 +29,13 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return (
+      <Suspense fallback={<p className="contenedor">Cargando…</p>}>
+        <PanelAdmin />
+      </Suspense>
+    );
+  }
   return <Tienda esInicio={pathname === "/"} />;
 }
 
