@@ -8,6 +8,7 @@ import CarritoProveedor from "./contexto/CarritoProveedor.jsx";
 import Aviso from "./componentes/Aviso.jsx";
 import Carrito from "./paginas/Carrito.jsx";
 import Catalogo from "./paginas/Catalogo.jsx";
+import Checkout from "./paginas/Checkout.jsx";
 import Favoritos from "./paginas/Favoritos.jsx";
 import Inicio from "./paginas/Inicio.jsx";
 import NoEncontrado from "./paginas/NoEncontrado.jsx";
@@ -50,10 +51,7 @@ export default function App() {
               <Route path="/producto/:id" element={<Producto />} />
               <Route path="/favoritos" element={<Favoritos />} />
               <Route path="/carrito" element={<Carrito />} />
-              <Route
-                path="/checkout"
-                element={<Proximamente titulo="Finalizar compra" texto="El formulario de compra y los medios de pago." />}
-              />
+              <Route path="/checkout" element={<Checkout />} />
               <Route
                 path="/colecciones"
                 element={<Proximamente titulo="Colecciones" texto="Las piezas agrupadas por colección." />}
