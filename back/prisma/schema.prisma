@@ -1,0 +1,79 @@
+// Estructura de la base de datos de tomy.glow (PostgreSQL en Neon).
+// Cada "model" es una tabla. Después de cambiar este archivo hay que correr: npm run db:migrar
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Tipo {
+  anillo
+  collar
+  pulsera
+  aro
+}
+
+enum Material {
+  oro
+  plata
+}
+
+enum EstadoPedido {
+  pendiente
+  pagado
+  enviado
+  entregado
+  cancelado
+}
+
+model Producto {
+  id          Int          @id @default(autoincrement())
+  slug        String       @unique // lo que va en la dirección: /producto/collar-perlas
+  nombre      String
+  descripcion String
+  precio      Int // en pesos argentinos, sin centavos
+  stock       Int          @default(0)
+  tipo        Tipo
+  material    Material
+  fotos       Json         @default("[]") // lista de { url, alt }: dirección de cada foto y su texto alternativo
+  activo      Boolean      @default(true) // si es false, no se muestra en la tienda
+  creado      DateTime     @default(now())
+  actualizado DateTime     @updatedAt
+  items       PedidoItem[]
+}
+
+model Pedido {
+  id        Int          @id @default(autoincrement())
+  estado    EstadoPedido @default(pendiente)
+  nombre    String
+  email     String
+  telefono  String
+  direccion String
+  total     Int // calculado por el servidor, nunca por el navegador
+  creado    DateTime     @default(now())
+  items     PedidoItem[]
+}
+
+model PedidoItem {
+  id             Int      @id @default(autoincrement())
+  pedido         Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  pedidoId       Int
+  producto       Producto @relation(fields: [productoId], references: [id])
+  productoId     Int
+  nombre         String // copia del nombre al momento de la compra
+  precioUnitario Int // copia del precio al momento de la compra (si después cambia, el pedido no cambia)
+  cantidad       Int
+
+  @@index([pedidoId])
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String // la contraseña nunca se guarda: solo su hash de bcrypt
+  creado       DateTime @default(now())
+}
