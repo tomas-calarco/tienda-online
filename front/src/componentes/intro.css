@@ -1,0 +1,74 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  /* La única luz radial permitida por el DESIGN.md */
+  background: radial-gradient(ellipse at 50% 45%, #2a2520 0%, var(--negro) 70%);
+  transition: opacity 0.9s ease;
+}
+
+.intro--terminada {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* El nombre está DETRÁS del lienzo 3D: el cierre lo tapa hasta que se abre */
+.intro__nombre {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fuente-titulos);
+  font-weight: 300;
+  font-size: clamp(3rem, 12vw, 9rem);
+  line-height: normal;
+  letter-spacing: 0.04em;
+  color: var(--crema);
+  opacity: 0;
+  transform: scale(0.85);
+  filter: blur(6px);
+  transition: opacity 1.2s ease, transform 1.6s ease, filter 1.2s ease;
+}
+
+.intro__punto {
+  color: var(--dorado-claro);
+}
+
+.intro__nombre--visible {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0);
+  text-shadow: 0 0 40px rgba(226, 196, 141, 0.35);
+}
+
+.intro__lienzo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+.intro__saltar {
+  position: absolute;
+  right: var(--esp-4);
+  bottom: var(--esp-4);
+  z-index: 3;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid rgba(246, 241, 231, 0.5);
+  color: var(--crema);
+  font-size: var(--texto-s);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.intro__saltar:hover {
+  border-color: var(--crema);
+}
+
+.intro__saltar:focus-visible {
+  outline-color: var(--dorado-claro);
+}
