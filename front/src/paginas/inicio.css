@@ -1,0 +1,148 @@
+/* ---------- Foto fija de fondo ---------- */
+.escenario {
+  position: relative;
+}
+
+.escenario__fondo {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  background: var(--negro);
+}
+
+.escenario__fondo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+/* Velo oscuro (color plano, sin degradé) para que el texto claro se lea sobre la foto */
+.escenario__fondo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 18, 16, 0.45);
+}
+
+/* El contenido empieza arriba de todo, encima de la foto */
+.escenario__contenido {
+  position: relative;
+  z-index: 1;
+  margin-top: -100vh;
+  margin-top: -100lvh;
+  padding-bottom: var(--separacion-secciones);
+}
+
+/* ---------- Portada ---------- */
+.portada {
+  display: flex;
+  align-items: flex-end;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-bottom: var(--esp-8);
+  color: var(--crema);
+}
+
+.portada__texto {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-4);
+}
+
+.portada h1 {
+  font-size: var(--titulo-l);
+  max-width: 12ch;
+}
+
+.portada .etiqueta {
+  color: var(--dorado-claro);
+}
+
+/* ---------- Secciones de productos que suben sobre la foto ---------- */
+.vitrina {
+  width: calc(100% - 2 * var(--margen-lateral));
+  max-width: var(--ancho-maximo);
+  margin: 0 auto;
+  padding: var(--esp-7) var(--esp-6);
+  background: var(--crema);
+}
+
+.vitrina__encabezado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-6);
+}
+
+.vitrina h2 {
+  font-size: var(--titulo-m);
+}
+
+.grilla-productos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--esp-4);
+}
+
+/* En tablet: cada sección del inicio tiene 4 productos, así que van de a 2 (con 3 quedaba uno solo abajo).
+   El catálogo sí va a usar 3 columnas, como dice el DESIGN.md. */
+@media (max-width: 1023px) {
+  .grilla-productos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ---------- Pausa: se vuelve a ver la foto ---------- */
+.pausa {
+  display: flex;
+  align-items: center;
+  min-height: 70vh;
+  color: var(--crema);
+  text-align: center;
+}
+
+.pausa .contenedor {
+  display: grid;
+  gap: var(--esp-3);
+  justify-items: center;
+}
+
+.pausa h2 {
+  font-size: var(--titulo-m);
+  max-width: 16ch;
+}
+
+.pausa p {
+  font-size: var(--texto-l);
+  max-width: 36ch;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 767px) {
+  .portada {
+    padding-bottom: var(--esp-7);
+  }
+
+  .vitrina {
+    width: 100%;
+    padding: var(--esp-6) var(--margen-lateral);
+  }
+
+  .vitrina h2,
+  .pausa h2 {
+    font-size: var(--titulo-s);
+  }
+
+  .vitrina__encabezado {
+    margin-bottom: var(--esp-4);
+  }
+
+  .grilla-productos {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--esp-4) var(--esp-3);
+  }
+}

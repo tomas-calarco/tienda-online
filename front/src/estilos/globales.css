@@ -1,0 +1,244 @@
+/* Estilos globales de tomy.glow: los valores salen del DESIGN.md */
+
+:root {
+  /* Color */
+  --crema: #f6f1e7;
+  --crema-profundo: #ede4d3;
+  --negro: #141210;
+  --negro-hover: #2a2520;
+  --gris-calido: #6b6359;
+  --linea: #d9cfbd;
+  --dorado: #b08d57; /* solo decorativo: no usar para texto chico sobre crema */
+  --dorado-oscuro: #7a5a2b; /* links y texto dorado sobre crema */
+  --dorado-claro: #e2c48d; /* dorado sobre fondos negros */
+  --exito: #3f6b46;
+  --error: #9a3b2f;
+
+  /* Tipografía */
+  --fuente-titulos: "Cormorant Garamond", Georgia, serif;
+  --fuente-texto: "Jost", system-ui, sans-serif;
+  --texto-xs: 13px;
+  --texto-s: 14px;
+  --texto-m: 16px;
+  --texto-l: 20px;
+  --titulo-s: 28px;
+  --titulo-m: 40px;
+  --titulo-l: clamp(48px, 8vw, 96px);
+
+  /* Espaciado (escala base 8) */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 16px;
+  --esp-4: 24px;
+  --esp-5: 32px;
+  --esp-6: 48px;
+  --esp-7: 64px;
+  --esp-8: 96px;
+  --esp-9: 128px;
+
+  --ancho-maximo: 1280px;
+  --ancho-texto: 680px;
+  --margen-lateral: 48px;
+  --separacion-secciones: 128px;
+  --alto-encabezado: 72px;
+
+  --transicion: 250ms ease-out;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --margen-lateral: 16px;
+    --separacion-secciones: 64px;
+    --alto-encabezado: 64px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--crema);
+  color: var(--negro);
+  font-family: var(--fuente-texto);
+  font-size: var(--texto-m);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Mientras se ve la intro, la página de atrás no se mueve */
+body.intro-abierta {
+  overflow: hidden;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+ul {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--fuente-titulos);
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+/* Foco visible para quien navega con teclado */
+:focus-visible {
+  outline: 2px solid var(--dorado-oscuro);
+  outline-offset: 3px;
+}
+
+/* Pantalla negra mientras se descarga la intro */
+.intro-cargando {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--negro);
+}
+
+/* Texto solo para lectores de pantalla */
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Link para saltar directo al contenido con el teclado */
+.saltar-al-contenido {
+  position: absolute;
+  left: var(--esp-3);
+  top: -100px;
+  z-index: 100;
+  background: var(--negro);
+  color: var(--crema);
+  padding: var(--esp-2) var(--esp-3);
+}
+
+.saltar-al-contenido:focus {
+  top: var(--esp-3);
+}
+
+.contenedor {
+  width: 100%;
+  max-width: var(--ancho-maximo);
+  margin: 0 auto;
+  padding: 0 var(--margen-lateral);
+}
+
+.etiqueta {
+  font-size: var(--texto-xs);
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------- Botones ---------- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  min-height: 48px;
+  padding: 0 var(--esp-5);
+  font-family: var(--fuente-texto);
+  font-weight: 500;
+  font-size: var(--texto-s);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: background var(--transicion), color var(--transicion), border-color var(--transicion);
+}
+
+.boton--principal {
+  background: var(--negro);
+  color: var(--crema);
+}
+
+.boton--principal:hover {
+  background: var(--negro-hover);
+}
+
+.boton--secundario {
+  border: 1px solid var(--negro);
+}
+
+.boton--secundario:hover {
+  background: var(--negro);
+  color: var(--crema);
+}
+
+/* Botón claro, para usar sobre fotos oscuras */
+.boton--claro {
+  background: var(--crema);
+  color: var(--negro);
+}
+
+.boton--claro:hover {
+  background: var(--crema-profundo);
+}
+
+.boton--claro:focus-visible {
+  outline-color: var(--dorado-claro);
+}
+
+.boton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.link {
+  color: var(--dorado-oscuro);
+  font-weight: 500;
+  font-size: var(--texto-s);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 6px;
+  transition: text-decoration-color var(--transicion);
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

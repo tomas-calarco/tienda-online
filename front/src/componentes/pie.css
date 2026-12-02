@@ -1,0 +1,74 @@
+.pie {
+  position: relative;
+  z-index: 1;
+  background: var(--negro);
+  color: var(--crema);
+  padding: var(--esp-8) 0 var(--esp-5);
+}
+
+.pie :focus-visible {
+  outline-color: var(--dorado-claro);
+}
+
+.pie__grilla {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--esp-6);
+}
+
+.pie__marca .logo {
+  font-size: 40px;
+}
+
+.pie__marca .logo__punto {
+  color: var(--dorado-claro);
+}
+
+.pie__marca p {
+  margin-top: var(--esp-3);
+  color: var(--linea);
+}
+
+.pie__titulo {
+  color: var(--dorado-claro);
+  margin-bottom: var(--esp-3);
+}
+
+.pie ul {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.pie ul a {
+  color: var(--crema);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--transicion);
+}
+
+.pie ul a:hover {
+  text-decoration-color: currentColor;
+}
+
+.pie__final {
+  margin-top: var(--esp-7);
+  padding-top: var(--esp-4);
+  border-top: 1px solid rgba(246, 241, 231, 0.2);
+  font-size: var(--texto-s);
+  color: var(--linea);
+}
+
+@media (max-width: 767px) {
+  .pie {
+    padding-top: var(--esp-7);
+  }
+
+  .pie__grilla {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pie__marca {
+    grid-column: 1 / -1;
+  }
+}
