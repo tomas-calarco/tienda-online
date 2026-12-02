@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import TarjetaProducto from "../componentes/TarjetaProducto.jsx";
-import { fotoPortada, productos } from "../datos/productos.js";
+import { buscarProducto, fotoPortada, productosPorNovedad } from "../datos/productos.js";
 import "./inicio.css";
 
-const novedades = productos.slice(0, 4);
-const masElegidos = productos.slice(4, 8);
+const novedades = productosPorNovedad.slice(0, 4);
+// PLACEHOLDER: más adelante esto va a salir de las ventas reales
+const masElegidos = ["collar-perlas", "anillo-rosa", "collar-corazon", "aros-piedra"].map(buscarProducto);
 
 export default function Inicio() {
   return (

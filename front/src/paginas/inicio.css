@@ -82,16 +82,10 @@
   font-size: var(--titulo-m);
 }
 
-.grilla-productos {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--esp-4);
-}
-
 /* En tablet: cada sección del inicio tiene 4 productos, así que van de a 2 (con 3 quedaba uno solo abajo).
    El catálogo sí va a usar 3 columnas, como dice el DESIGN.md. */
-@media (max-width: 1023px) {
-  .grilla-productos {
+@media (min-width: 768px) and (max-width: 1023px) {
+  .vitrina .grilla-productos {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -139,10 +133,5 @@
 
   .vitrina__encabezado {
     margin-bottom: var(--esp-4);
-  }
-
-  .grilla-productos {
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--esp-4) var(--esp-3);
   }
 }

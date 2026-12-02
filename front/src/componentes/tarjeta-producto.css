@@ -34,16 +34,15 @@
   top: var(--esp-2);
   right: var(--esp-2);
   z-index: 2; /* por encima del link que cubre la tarjeta */
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  background: var(--crema);
-  color: var(--negro);
 }
 
-.tarjeta__favorito[aria-pressed="true"] {
-  color: var(--dorado-oscuro);
+.tarjeta__sin-stock {
+  position: absolute;
+  left: var(--esp-2);
+  bottom: var(--esp-2);
+  padding: var(--esp-1) var(--esp-2);
+  background: var(--crema);
+  color: var(--error);
 }
 
 .tarjeta__datos {

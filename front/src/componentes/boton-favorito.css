@@ -1,0 +1,25 @@
+.boton-favorito {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--crema);
+  color: var(--negro);
+}
+
+.boton-favorito[aria-pressed="true"] {
+  color: var(--dorado-oscuro);
+}
+
+/* Versión con texto, para la página del producto */
+.boton-favorito--con-texto {
+  display: inline-flex;
+  gap: var(--esp-2);
+  width: auto;
+  padding: 0 var(--esp-3);
+  background: transparent;
+  font-size: var(--texto-s);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
