@@ -1,0 +1,24 @@
+.cantidad {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--gris-calido);
+  height: 48px;
+}
+
+.cantidad__boton {
+  width: 44px;
+  height: 100%;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.cantidad__boton:disabled {
+  color: var(--linea);
+  cursor: not-allowed;
+}
+
+.cantidad__valor {
+  min-width: 32px;
+  text-align: center;
+  font-weight: 500;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { useCarrito } from "../contexto/carrito-contexto.js";
 import { useFavoritos } from "../contexto/favoritos-contexto.js";
 import { IconoBolsa, IconoBuscar, IconoCerrar, IconoCorazon, IconoMenu } from "./Iconos.jsx";
 import "./encabezado.css";
@@ -27,7 +28,7 @@ export default function Encabezado({ transparente = false }) {
   const { pathname } = useLocation();
   const menuAbierto = rutaMenu === pathname;
   const setMenuAbierto = (abrir) => setRutaMenu(abrir ? pathname : null);
-  const cantidadCarrito = 0; // PLACEHOLDER: todavía no hay carrito
+  const { cantidadTotal: cantidadCarrito } = useCarrito();
 
   useEffect(() => {
     const revisar = () => setBajo(window.scrollY > 40);

@@ -4,9 +4,14 @@ import Encabezado from "./componentes/Encabezado.jsx";
 import { debeMostrarIntro } from "./componentes/intro-vista.js";
 import Pie from "./componentes/Pie.jsx";
 import FavoritosProveedor from "./contexto/FavoritosProveedor.jsx";
+import CarritoProveedor from "./contexto/CarritoProveedor.jsx";
+import Aviso from "./componentes/Aviso.jsx";
+import Carrito from "./paginas/Carrito.jsx";
 import Catalogo from "./paginas/Catalogo.jsx";
+import Favoritos from "./paginas/Favoritos.jsx";
 import Inicio from "./paginas/Inicio.jsx";
 import NoEncontrado from "./paginas/NoEncontrado.jsx";
+import Producto from "./paginas/Producto.jsx";
 import Proximamente from "./paginas/Proximamente.jsx";
 
 // La intro (y Three.js, que pesa bastante) se descarga solo si hay que mostrarla
@@ -25,7 +30,7 @@ export default function App() {
 
   return (
     <FavoritosProveedor>
-      <>
+      <CarritoProveedor>
         {mostrarIntro && (
           <Suspense fallback={<div className="intro-cargando" />}>
             <Intro alCerrar={cerrarIntro} />
@@ -42,18 +47,9 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Inicio />} />
               <Route path="/catalogo" element={<Catalogo />} />
-              <Route
-                path="/producto/:id"
-                element={<Proximamente titulo="Producto" texto="Fotos, detalles y precio de cada pieza." />}
-              />
-              <Route
-                path="/favoritos"
-                element={<Proximamente titulo="Favoritos" texto="Las piezas que guardaste con el corazón." />}
-              />
-              <Route
-                path="/carrito"
-                element={<Proximamente titulo="Carrito" texto="Lo que elegiste para comprar." />}
-              />
+              <Route path="/producto/:id" element={<Producto />} />
+              <Route path="/favoritos" element={<Favoritos />} />
+              <Route path="/carrito" element={<Carrito />} />
               <Route
                 path="/checkout"
                 element={<Proximamente titulo="Finalizar compra" texto="El formulario de compra y los medios de pago." />}
@@ -70,8 +66,9 @@ export default function App() {
             </Routes>
           </main>
           <Pie />
+          <Aviso />
         </div>
-      </>
+      </CarritoProveedor>
     </FavoritosProveedor>
   );
 }

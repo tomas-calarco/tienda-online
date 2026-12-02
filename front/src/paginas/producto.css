@@ -1,0 +1,165 @@
+.migas {
+  margin-bottom: var(--esp-5);
+  font-size: var(--texto-s);
+  color: var(--gris-calido);
+}
+
+.migas ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  list-style: none;
+}
+
+.migas li + li::before {
+  content: "/";
+  margin-right: var(--esp-2);
+  color: var(--linea);
+}
+
+.migas a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--esp-7);
+  align-items: start;
+}
+
+.galeria {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.galeria__principal {
+  aspect-ratio: 1;
+  background: var(--crema-profundo);
+}
+
+.galeria__principal img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.galeria__miniaturas {
+  display: flex;
+  gap: var(--esp-2);
+}
+
+.galeria__miniatura {
+  display: block;
+  width: 80px;
+  height: 80px;
+  border: 1px solid transparent;
+  opacity: 0.7;
+  transition: opacity var(--transicion), border-color var(--transicion);
+}
+
+.galeria__miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.galeria__miniatura:hover,
+.galeria__miniatura[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.galeria__miniatura[aria-pressed="true"] {
+  border-color: var(--negro);
+}
+
+.ficha__datos {
+  position: sticky;
+  top: calc(var(--alto-encabezado) + var(--esp-4));
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-3);
+}
+
+.ficha__material {
+  color: var(--dorado-oscuro);
+}
+
+.ficha__nombre {
+  font-size: var(--titulo-m);
+}
+
+.ficha__precio {
+  font-size: var(--texto-l);
+  font-weight: 500;
+}
+
+.ficha__descripcion {
+  max-width: 48ch;
+  color: var(--gris-calido);
+}
+
+.ficha__stock {
+  font-size: var(--texto-s);
+}
+
+.ficha__stock--hay {
+  color: var(--exito);
+}
+
+.ficha__stock--sin {
+  color: var(--error);
+}
+
+.ficha__compra {
+  display: flex;
+  gap: var(--esp-3);
+  width: 100%;
+}
+
+.ficha__agregar {
+  flex: 1;
+  width: 100%;
+}
+
+.ficha__favorito {
+  margin-left: calc(-1 * var(--esp-3));
+}
+
+.relacionados {
+  margin-top: var(--separacion-secciones);
+}
+
+.relacionados h2 {
+  font-size: var(--titulo-m);
+  margin-bottom: var(--esp-5);
+}
+
+@media (max-width: 899px) {
+  .ficha {
+    grid-template-columns: 1fr;
+    gap: var(--esp-5);
+  }
+
+  .ficha__datos {
+    position: static;
+  }
+
+  .ficha__nombre,
+  .relacionados h2 {
+    font-size: var(--titulo-s);
+  }
+
+  .galeria__miniatura {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* Son 4 productos: en tablet van de a 2 para que no quede uno solo abajo */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .relacionados .grilla-productos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
