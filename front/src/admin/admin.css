@@ -1,0 +1,595 @@
+/* ---------- Panel de admin: mismos colores y letras que la tienda, más sobrio y pensado para trabajar ---------- */
+
+.admin {
+  min-height: 100vh;
+  background: var(--crema);
+}
+
+.admin--centro {
+  display: grid;
+  place-items: center;
+  padding: var(--esp-5) var(--margen-lateral);
+}
+
+.admin__marca {
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-l);
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-1);
+}
+
+.admin__marca .etiqueta {
+  margin-left: var(--esp-2);
+  font-family: var(--fuente-texto);
+  color: var(--gris-calido);
+}
+
+.admin__punto {
+  color: var(--dorado-oscuro);
+}
+
+/* Barra de arriba */
+.admin__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-5);
+  padding: var(--esp-3) var(--margen-lateral);
+  background: var(--negro);
+  color: var(--crema);
+}
+
+.admin__barra .etiqueta {
+  color: var(--dorado-claro);
+}
+
+.admin__barra .admin__punto {
+  color: var(--dorado-claro);
+}
+
+.admin__barra .link {
+  color: var(--dorado-claro);
+}
+
+.admin__barra :focus-visible {
+  outline-color: var(--dorado-claro);
+}
+
+.admin__nav {
+  display: flex;
+  gap: var(--esp-4);
+}
+
+.admin__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--texto-s);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-bottom: 2px solid transparent;
+}
+
+.admin__nav a.active {
+  border-bottom-color: var(--dorado-claro);
+}
+
+.admin__cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-4);
+  margin-left: auto;
+}
+
+.admin__email {
+  font-size: var(--texto-s);
+  color: var(--crema-profundo);
+  overflow-wrap: anywhere;
+}
+
+.admin__cuenta .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 599px) {
+  .admin__barra {
+    gap: var(--esp-1) var(--esp-4);
+    padding-block: var(--esp-2);
+  }
+
+  /* En el celular el email ocupa mucho: alcanza con poder cerrar sesión */
+  .admin__email {
+    display: none;
+  }
+
+  .admin__cuenta {
+    margin-left: 0;
+  }
+}
+
+.admin__contenido {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--esp-6) var(--margen-lateral) var(--esp-8);
+}
+
+.admin__contenido:focus {
+  outline: none;
+}
+
+.admin__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+}
+
+.admin__titulo {
+  font-size: var(--titulo-s);
+  margin-bottom: var(--esp-3);
+}
+
+.admin__encabezado .admin__titulo {
+  margin-bottom: 0;
+}
+
+.admin__subtitulo {
+  font-family: var(--fuente-titulos);
+  font-size: var(--texto-l);
+  font-weight: 400;
+}
+
+.admin .campo__ayuda {
+  font-size: var(--texto-s);
+  color: var(--gris-calido);
+}
+
+.admin__exito {
+  margin-bottom: var(--esp-4);
+  padding: var(--esp-3) var(--esp-4);
+  border-left: 3px solid var(--exito);
+  background: var(--crema-profundo);
+  color: var(--exito);
+}
+
+.admin__error {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+  padding: var(--esp-3) var(--esp-4);
+  border-left: 3px solid var(--error);
+  background: var(--crema-profundo);
+  color: var(--error);
+}
+
+.admin__lista-errores {
+  display: grid;
+  gap: var(--esp-1);
+  padding-left: var(--esp-4);
+  list-style: disc;
+}
+
+.admin__lista-errores a {
+  color: var(--error);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin__foco:focus {
+  outline: none;
+}
+
+.admin__vacio {
+  padding: var(--esp-6) var(--esp-4);
+  text-align: center;
+  color: var(--gris-calido);
+  background: var(--crema-profundo);
+}
+
+.admin__buscar {
+  max-width: 360px;
+  margin-bottom: var(--esp-3);
+}
+
+.admin__cantidad {
+  margin-bottom: var(--esp-3);
+  font-size: var(--texto-s);
+  color: var(--gris-calido);
+}
+
+/* Etiqueta chiquita de estado */
+.insignia {
+  display: inline-block;
+  padding: 2px var(--esp-2);
+  font-size: var(--texto-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid var(--exito);
+  color: var(--exito);
+}
+
+.insignia--apagada,
+.insignia--cancelado {
+  border-color: var(--gris-calido);
+  color: var(--gris-calido);
+}
+
+.insignia--pendiente {
+  border-color: var(--dorado-oscuro);
+  color: var(--dorado-oscuro);
+}
+
+/* ---------- Lista de productos ---------- */
+.lista-admin {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.fila-producto {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "foto datos stock visible"
+    "foto mensaje mensaje mensaje";
+  align-items: center;
+  gap: 0 var(--esp-4);
+  padding: var(--esp-2) var(--esp-3);
+  background: var(--crema-profundo);
+}
+
+.fila-producto > img,
+.fila-producto__sin-foto {
+  grid-area: foto;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  background: var(--linea);
+}
+
+.fila-producto--oculto > img {
+  opacity: 0.5;
+}
+
+.fila-producto__datos {
+  grid-area: datos;
+  display: grid;
+  gap: 2px;
+}
+
+.fila-producto__nombre {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--linea);
+  text-underline-offset: 4px;
+}
+
+.fila-producto__nombre:hover {
+  text-decoration-color: currentColor;
+}
+
+.fila-producto__detalle {
+  font-size: var(--texto-s);
+  color: var(--gris-calido);
+}
+
+.fila-producto__stock {
+  grid-area: stock;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-size: var(--texto-s);
+}
+
+.fila-producto__stock input {
+  width: 88px;
+  min-height: 40px;
+}
+
+.fila-producto__stock .fila-producto__precio {
+  width: 120px;
+}
+
+/* En el celular: cada etiqueta al lado de su campo, y el botón abajo */
+@media (max-width: 767px) {
+  .fila-producto__stock {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .fila-producto__stock input,
+  .fila-producto__stock .fila-producto__precio {
+    width: 100%;
+  }
+
+  .fila-producto__stock button {
+    grid-column: 1 / -1;
+  }
+}
+
+.fila-producto__visible {
+  grid-area: visible;
+  font-size: var(--texto-s);
+  min-height: 44px;
+}
+
+.fila-producto__mensaje {
+  grid-area: mensaje;
+  font-size: var(--texto-s);
+  color: var(--exito);
+}
+
+.fila-producto__mensaje:empty {
+  display: none;
+}
+
+.boton--chico {
+  min-height: 40px;
+  padding: 0 var(--esp-3);
+  font-size: var(--texto-xs);
+}
+
+@media (max-width: 767px) {
+  .fila-producto {
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas:
+      "foto datos"
+      "stock stock"
+      "visible visible"
+      "mensaje mensaje";
+    gap: var(--esp-2) var(--esp-3);
+  }
+}
+
+/* ---------- Ingreso ---------- */
+.ingreso {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-4);
+  width: min(100%, 400px);
+}
+
+.ingreso__titulo {
+  font-size: var(--titulo-s);
+}
+
+.ingreso__formulario {
+  display: grid;
+  gap: var(--esp-4);
+  width: 100%;
+}
+
+/* ---------- Formulario de producto ---------- */
+.form-producto {
+  display: grid;
+  gap: var(--esp-6);
+  max-width: 760px;
+}
+
+.form-producto__bloque {
+  gap: var(--esp-4);
+}
+
+.form-producto__fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-4);
+}
+
+@media (max-width: 599px) {
+  .form-producto__fila {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-producto__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+}
+
+textarea {
+  resize: vertical;
+}
+
+.boton--peligro {
+  border: 1px solid var(--error);
+  color: var(--error);
+}
+
+.boton--peligro:hover {
+  background: var(--error);
+  color: var(--crema);
+}
+
+.fotos-admin {
+  display: grid;
+  gap: var(--esp-3);
+  list-style: none;
+}
+
+.foto-admin {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--esp-3);
+  padding: var(--esp-3);
+  background: var(--crema-profundo);
+}
+
+.foto-admin__vista {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  background: var(--linea);
+  font-size: var(--texto-xs);
+  text-align: center;
+  color: var(--gris-calido);
+}
+
+.foto-admin__vista img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto-admin__campos {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.foto-admin__quitar {
+  justify-self: start;
+  min-height: 44px;
+  color: var(--error);
+}
+
+@media (max-width: 599px) {
+  .foto-admin {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Pedidos ---------- */
+.lista-admin--pedidos {
+  gap: var(--esp-4);
+}
+
+.pedido {
+  display: grid;
+  gap: var(--esp-4);
+  padding: var(--esp-4);
+  background: var(--crema-profundo);
+}
+
+.pedido__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-3);
+}
+
+.pedido__titulo {
+  font-size: var(--texto-l);
+}
+
+.pedido__fecha {
+  margin-left: auto;
+  font-size: var(--texto-s);
+  color: var(--gris-calido);
+}
+
+.pedido__cuerpo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-5);
+}
+
+@media (max-width: 767px) {
+  .pedido__cuerpo {
+    grid-template-columns: 1fr;
+    gap: var(--esp-4);
+  }
+}
+
+.pedido__cliente {
+  display: grid;
+  gap: var(--esp-2);
+  font-size: var(--texto-s);
+}
+
+.pedido__cliente div {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: var(--esp-2);
+}
+
+.pedido__cliente dt {
+  color: var(--gris-calido);
+}
+
+.pedido__cliente dd {
+  overflow-wrap: anywhere;
+}
+
+.pedido__enlace {
+  color: var(--dorado-oscuro);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pedido__items {
+  display: grid;
+  gap: var(--esp-2);
+  font-size: var(--texto-s);
+}
+
+.pedido__items li,
+.pedido__total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--esp-3);
+}
+
+.pedido__cantidad {
+  color: var(--gris-calido);
+  white-space: nowrap;
+}
+
+.pedido__total {
+  margin-top: var(--esp-3);
+  padding-top: var(--esp-2);
+  border-top: 1px solid var(--linea);
+}
+
+.pedido__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3);
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--linea);
+}
+
+.pedido__ok {
+  color: var(--exito);
+  font-size: var(--texto-s);
+}
+
+/* Buscador de pedidos */
+.filtros-pedidos {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) 200px auto;
+  align-items: end;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
+  padding: var(--esp-3);
+  background: var(--crema-profundo);
+}
+
+.filtros-pedidos__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.filtros-pedidos .link {
+  min-height: 44px;
+}
+
+@media (max-width: 767px) {
+  .filtros-pedidos {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fila-producto__mensaje.campo__error {
+  color: var(--error);
+}

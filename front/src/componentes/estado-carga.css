@@ -1,0 +1,14 @@
+.estado-carga {
+  min-height: 40vh;
+}
+
+.estado-carga__texto {
+  color: var(--gris-calido);
+  animation: estado-carga-latido 1.6s ease-in-out infinite;
+}
+
+@keyframes estado-carga-latido {
+  50% {
+    opacity: 0.4;
+  }
+}

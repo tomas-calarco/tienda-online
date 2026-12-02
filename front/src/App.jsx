@@ -5,6 +5,7 @@ import { debeMostrarIntro } from "./componentes/intro-vista.js";
 import Pie from "./componentes/Pie.jsx";
 import FavoritosProveedor from "./contexto/FavoritosProveedor.jsx";
 import CarritoProveedor from "./contexto/CarritoProveedor.jsx";
+import ProductosProveedor from "./contexto/ProductosProveedor.jsx";
 import Aviso from "./componentes/Aviso.jsx";
 import Carrito from "./paginas/Carrito.jsx";
 import Catalogo from "./paginas/Catalogo.jsx";
@@ -17,56 +18,71 @@ import Proximamente from "./paginas/Proximamente.jsx";
 
 // La intro (y Three.js, que pesa bastante) se descarga solo si hay que mostrarla
 const Intro = lazy(() => import("./componentes/Intro.jsx"));
+// El panel de admin es otra "mini aplicación": se descarga solo si alguien entra a /admin
+const PanelAdmin = lazy(() => import("./admin/PanelAdmin.jsx"));
 
 export default function App() {
-  const [mostrarIntro, setMostrarIntro] = useState(debeMostrarIntro);
-  const cerrarIntro = useCallback(() => setMostrarIntro(false), []);
   const { pathname } = useLocation();
-  const esInicio = pathname === "/";
 
   // Al cambiar de página, volver arriba de todo
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  return (
-    <FavoritosProveedor>
-      <CarritoProveedor>
-        {mostrarIntro && (
-          <Suspense fallback={<div className="intro-cargando" />}>
-            <Intro alCerrar={cerrarIntro} />
-          </Suspense>
-        )}
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return (
+      <Suspense fallback={<p className="contenedor">Cargando…</p>}>
+        <PanelAdmin />
+      </Suspense>
+    );
+  }
+  return <Tienda esInicio={pathname === "/"} />;
+}
 
-        {/* Mientras está la intro, el resto de la página no se puede usar con el teclado */}
-        <div inert={mostrarIntro}>
-          <a href="#contenido" className="saltar-al-contenido">
-            Saltar al contenido
-          </a>
-          <Encabezado transparente={esInicio} />
-          <main id="contenido" tabIndex={-1}>
-            <Routes>
-              <Route path="/" element={<Inicio />} />
-              <Route path="/catalogo" element={<Catalogo />} />
-              <Route path="/producto/:id" element={<Producto />} />
-              <Route path="/favoritos" element={<Favoritos />} />
-              <Route path="/carrito" element={<Carrito />} />
-              <Route path="/checkout" element={<Checkout />} />
-              <Route
-                path="/colecciones"
-                element={<Proximamente titulo="Colecciones" texto="Las piezas agrupadas por colección." />}
-              />
-              <Route
-                path="/nosotros"
-                element={<Proximamente titulo="Nosotros" texto="La historia detrás de tomy.glow." />}
-              />
-              <Route path="*" element={<NoEncontrado />} />
-            </Routes>
-          </main>
-          <Pie />
-          <Aviso />
-        </div>
-      </CarritoProveedor>
-    </FavoritosProveedor>
+function Tienda({ esInicio }) {
+  const [mostrarIntro, setMostrarIntro] = useState(debeMostrarIntro);
+  const cerrarIntro = useCallback(() => setMostrarIntro(false), []);
+
+  return (
+    <ProductosProveedor>
+      <FavoritosProveedor>
+        <CarritoProveedor>
+          {mostrarIntro && (
+            <Suspense fallback={<div className="intro-cargando" />}>
+              <Intro alCerrar={cerrarIntro} />
+            </Suspense>
+          )}
+
+          {/* Mientras está la intro, el resto de la página no se puede usar con el teclado */}
+          <div inert={mostrarIntro}>
+            <a href="#contenido" className="saltar-al-contenido">
+              Saltar al contenido
+            </a>
+            <Encabezado transparente={esInicio} />
+            <main id="contenido" tabIndex={-1}>
+              <Routes>
+                <Route path="/" element={<Inicio />} />
+                <Route path="/catalogo" element={<Catalogo />} />
+                <Route path="/producto/:id" element={<Producto />} />
+                <Route path="/favoritos" element={<Favoritos />} />
+                <Route path="/carrito" element={<Carrito />} />
+                <Route path="/checkout" element={<Checkout />} />
+                <Route
+                  path="/colecciones"
+                  element={<Proximamente titulo="Colecciones" texto="Las piezas agrupadas por colección." />}
+                />
+                <Route
+                  path="/nosotros"
+                  element={<Proximamente titulo="Nosotros" texto="La historia detrás de tomy.glow." />}
+                />
+                <Route path="*" element={<NoEncontrado />} />
+              </Routes>
+            </main>
+            <Pie />
+            <Aviso />
+          </div>
+        </CarritoProveedor>
+      </FavoritosProveedor>
+    </ProductosProveedor>
   );
 }

@@ -4,14 +4,16 @@ import BotonFavorito from "../componentes/BotonFavorito.jsx";
 import SelectorCantidad from "../componentes/SelectorCantidad.jsx";
 import TarjetaProducto from "../componentes/TarjetaProducto.jsx";
 import { useCarrito } from "../contexto/carrito-contexto.js";
-import { buscarProducto, formatearPrecio, productosPorNovedad, tipos } from "../datos/productos.js";
+import EstadoCarga from "../componentes/EstadoCarga.jsx";
+import { useProductos } from "../contexto/productos-contexto.js";
+import { formatearPrecio, tipos } from "../datos/productos.js";
 import { useTitulo } from "../utilidades/use-titulo.js";
 import NoEncontrado from "./NoEncontrado.jsx";
 import "./producto.css";
 
 // Hasta 4 productos parecidos: primero del mismo tipo, después del mismo material
-function relacionados(producto) {
-  const otros = productosPorNovedad.filter((p) => p.id !== producto.id);
+function relacionados(productos, producto) {
+  const otros = productos.filter((p) => p.id !== producto.id);
   const mismoTipo = otros.filter((p) => p.tipo === producto.tipo);
   const mismoMaterial = otros.filter((p) => p.tipo !== producto.tipo && p.material === producto.material);
   return [...mismoTipo, ...mismoMaterial].slice(0, 4);
@@ -19,6 +21,14 @@ function relacionados(producto) {
 
 export default function Producto() {
   const { id } = useParams();
+  const { estado, buscarProducto } = useProductos();
+  if (estado !== "listo") {
+    return (
+      <div className="pagina contenedor">
+        <EstadoCarga />
+      </div>
+    );
+  }
   const producto = buscarProducto(id);
   // key: al pasar de un producto a otro, la ficha arranca de cero (foto 1, cantidad 1)
   return producto ? <FichaProducto key={producto.id} producto={producto} /> : <NoEncontrado />;
@@ -26,6 +36,7 @@ export default function Producto() {
 
 function FichaProducto({ producto }) {
   useTitulo(producto.nombre);
+  const { productos } = useProductos();
   const { agregar, cantidadDe } = useCarrito();
   const [fotoActual, setFotoActual] = useState(0);
   const [cantidad, setCantidad] = useState(1);
@@ -136,7 +147,7 @@ function FichaProducto({ producto }) {
       <section className="relacionados" aria-labelledby="titulo-relacionados">
         <h2 id="titulo-relacionados">También te puede gustar</h2>
         <ul className="grilla-productos">
-          {relacionados(producto).map((p) => (
+          {relacionados(productos, producto).map((p) => (
             <li key={p.id}>
               <TarjetaProducto producto={p} />
             </li>

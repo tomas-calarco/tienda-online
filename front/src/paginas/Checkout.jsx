@@ -1,14 +1,17 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import EstadoCarga from "../componentes/EstadoCarga.jsx";
 import { useCarrito } from "../contexto/carrito-contexto.js";
+import { useProductos } from "../contexto/productos-contexto.js";
+import { crearPedido } from "../datos/api.js";
 import { formatearPrecio } from "../datos/productos.js";
 import { armarResumen } from "../utilidades/resumen-carrito.js";
 import { useTitulo } from "../utilidades/use-titulo.js";
 import "./carrito.css";
 import "./checkout.css";
 
-// IMPORTANTE: esto es solo el front. Cuando exista el backend, el servidor va a volver a
-// validar estos datos y a calcular el precio, el stock y el envío: nunca se confía en lo que manda el navegador.
+// Esta validación es solo para ayudar a completar el formulario.
+// El servidor vuelve a validar todo y calcula el precio, el stock y el total: nunca confía en el navegador.
 
 const campos = [
   { nombre: "nombre", etiqueta: "Nombre y apellido", tipo: "text", autocompletar: "name" },
@@ -36,17 +39,21 @@ function validar(datos) {
 
 export default function Checkout() {
   useTitulo("Finalizar compra");
-  const { items } = useCarrito();
-  const { lineas, subtotal } = armarResumen(items);
+  const { items, vaciar } = useCarrito();
+  const { estado, buscarProducto, recargar } = useProductos();
+  const { lineas, subtotal } = armarResumen(items, buscarProducto);
   const [datos, setDatos] = useState({ nombre: "", email: "", telefono: "", direccion: "" });
   const [tocados, setTocados] = useState({});
+  const [erroresServidor, setErroresServidor] = useState({});
   const [aviso, setAviso] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [confirmado, setConfirmado] = useState(null);
   const formulario = useRef(null);
 
-  const errores = validar(datos);
+  const errores = { ...erroresServidor, ...validar(datos) };
   const errorVisible = (campo) => (tocados[campo] ? errores[campo] : undefined);
 
-  function pagar(metodo) {
+  async function pagar(metodo) {
     setTocados({ nombre: true, email: true, telefono: true, direccion: true });
     const primero = campos.find((c) => errores[c.nombre]);
     if (primero) {
@@ -54,8 +61,33 @@ export default function Checkout() {
       formulario.current?.querySelector(`#${primero.nombre}`)?.focus();
       return;
     }
-    // Los pagos todavía no funcionan: por ahora solo mostramos el aviso
-    setAviso(`Los pagos se habilitan pronto. Todavía no se puede pagar con ${metodo.texto}.`);
+
+    setEnviando(true);
+    setAviso("");
+    try {
+      const pedido = await crearPedido({ datos, lineas });
+      setConfirmado({ ...pedido, metodo: metodo.texto, email: datos.email.trim() });
+      vaciar();
+      recargar(); // el stock cambió: traemos los productos de nuevo
+    } catch (e) {
+      // Errores de un campo puntual (por ejemplo el email): los mostramos debajo del campo
+      const porCampo = Object.fromEntries((e.campos ?? []).filter((c) => campos.some((x) => x.nombre === c.campo)).map((c) => [c.campo, c.mensaje]));
+      setErroresServidor(porCampo);
+      setAviso(e.message);
+      if (e.estado === 409 || e.estado === 400) recargar(); // puede haber cambiado el stock
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (confirmado) return <Confirmacion pedido={confirmado} />;
+
+  if (estado !== "listo") {
+    return (
+      <div className="pagina contenedor">
+        <EstadoCarga titulo="Finalizar compra" />
+      </div>
+    );
   }
 
   if (lineas.length === 0) {
@@ -79,7 +111,7 @@ export default function Checkout() {
 
       <div className="checkout">
         <form ref={formulario} className="checkout__formulario" noValidate onSubmit={(e) => e.preventDefault()}>
-          <fieldset className="checkout__bloque">
+          <fieldset className="checkout__bloque" disabled={enviando}>
             <legend className="checkout__subtitulo">Tus datos</legend>
             {campos.map((c) => {
               const error = errorVisible(c.nombre);
@@ -93,7 +125,10 @@ export default function Checkout() {
                     type={c.tipo}
                     autoComplete={c.autocompletar}
                     value={datos[c.nombre]}
-                    onChange={(e) => setDatos({ ...datos, [c.nombre]: e.target.value })}
+                    onChange={(e) => {
+                      setDatos({ ...datos, [c.nombre]: e.target.value });
+                      if (erroresServidor[c.nombre]) setErroresServidor({ ...erroresServidor, [c.nombre]: undefined });
+                    }}
                     onBlur={() => setTocados({ ...tocados, [c.nombre]: true })}
                     aria-invalid={error ? "true" : undefined}
                     aria-describedby={descripcion || undefined}
@@ -114,8 +149,11 @@ export default function Checkout() {
             })}
           </fieldset>
 
-          <fieldset className="checkout__bloque">
+          <fieldset className="checkout__bloque" disabled={enviando}>
             <legend className="checkout__subtitulo">Pago</legend>
+            <p className="campo__ayuda">
+              Al elegir cómo pagar, reservamos tu pedido y te escribimos por email para coordinar el pago y el envío.
+            </p>
             <div className="pagos">
               {metodosDePago.map((m) => (
                 <button key={m.valor} type="button" className="boton boton--secundario pagos__boton" onClick={() => pagar(m)}>
@@ -124,6 +162,7 @@ export default function Checkout() {
               ))}
             </div>
             <div role="status" aria-live="polite">
+              {enviando && <p className="campo__ayuda">Reservando tu pedido…</p>}
               {aviso && <p className="pagos__aviso">{aviso}</p>}
             </div>
           </fieldset>
@@ -160,6 +199,36 @@ export default function Checkout() {
             Editar carrito
           </Link>
         </aside>
+      </div>
+    </div>
+  );
+}
+
+// Pantalla de "pedido recibido", con el número y el total que calculó el servidor
+function Confirmacion({ pedido }) {
+  const titulo = useRef(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    titulo.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <div className="pagina contenedor">
+      <div className="vacio confirmacion">
+        <p className="etiqueta">Pedido n.º {pedido.id}</p>
+        <h1 ref={titulo} tabIndex={-1} className="pagina__titulo">
+          ¡Gracias! Recibimos tu pedido
+        </h1>
+        <p>
+          Total: <strong>{formatearPrecio(pedido.total)}</strong> (sin el envío).
+        </p>
+        <p>
+          Los pagos con {pedido.metodo} se habilitan pronto. Te vamos a escribir a <strong>{pedido.email}</strong> para
+          coordinar el pago y el envío.
+        </p>
+        <Link to="/catalogo" className="boton boton--principal">
+          Seguir mirando
+        </Link>
       </div>
     </div>
   );

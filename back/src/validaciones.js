@@ -1,0 +1,115 @@
+import { z } from "zod";
+
+// Mensajes de error en español
+z.config(z.locales.es());
+
+// Reglas de lo que aceptamos. Todo lo que llega del navegador se valida acá antes de usarlo.
+
+const texto = (min, max, mensaje) => z.string().trim().min(min, mensaje).max(max, `Máximo ${max} caracteres.`);
+
+export const esquemaPedido = z.object({
+  nombre: texto(3, 120, "Escribí tu nombre y apellido."),
+  email: z.string().trim().toLowerCase().max(200).email("Escribí un email válido."),
+  telefono: z
+    .string()
+    .trim()
+    .max(30)
+    .regex(/^[\d\s()+-]+$/, "Escribí un teléfono válido, solo con números.")
+    .refine((t) => {
+      const digitos = t.replace(/\D/g, "").length;
+      return digitos >= 8 && digitos <= 15;
+    }, "Escribí un teléfono válido, solo con números."),
+  direccion: texto(6, 300, "Escribí la dirección completa para el envío."),
+  // Del carrito solo tomamos qué producto y cuántos: el precio lo pone el servidor
+  items: z
+    .array(
+      z.object({
+        slug: z.string().trim().min(1).max(120),
+        cantidad: z.number().int().min(1).max(20),
+      }),
+    )
+    .min(1, "El carrito está vacío.")
+    .max(30, "Demasiados productos en un solo pedido."),
+});
+
+export const esquemaLogin = z.object({
+  email: z.string().trim().toLowerCase().max(200).email(),
+  password: z.string().min(1).max(200),
+});
+
+const url = z.string().trim().url("Tiene que ser una dirección (URL) válida.").max(500).startsWith("https://", "La foto tiene que empezar con https://");
+
+export const esquemaProducto = z.object({
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(2)
+    .max(120)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Solo minúsculas, números y guiones (por ejemplo collar-perlas)."),
+  nombre: texto(2, 120, "Escribí el nombre."),
+  descripcion: texto(0, 2000, ""),
+  precio: z.number().int("El precio va sin centavos.").min(1).max(100_000_000),
+  stock: z.number().int().min(0).max(100_000),
+  tipo: z.enum(["anillo", "collar", "pulsera", "aro"]),
+  material: z.enum(["oro", "plata"]),
+  // Cada foto con su texto alternativo: lo que lee un lector de pantalla a quien no ve la imagen
+  fotos: z
+    .array(
+      z.object({
+        url,
+        alt: texto(3, 200, "Describí la foto en pocas palabras (texto alternativo)."),
+      }),
+    )
+    .max(10, "Hasta 10 fotos por producto.")
+    .default([]),
+  activo: z.boolean().default(true),
+});
+
+// Cambios rápidos desde la lista de productos: solo precio, stock y visibilidad (al menos uno)
+export const esquemaCambioRapido = z
+  .object({
+    precio: z.number().int("El precio va sin centavos.").min(1, "El precio tiene que ser mayor a 0.").max(100_000_000).optional(),
+    stock: z.number().int("El stock va en unidades enteras.").min(0, "El stock no puede ser negativo.").max(100_000).optional(),
+    activo: z.boolean().optional(),
+  })
+  .strict()
+  .refine((d) => d.precio !== undefined || d.stock !== undefined || d.activo !== undefined, "No hay nada para cambiar.");
+
+export const esquemaEstadoPedido = z.object({
+  estado: z.enum(["pendiente", "pagado", "enviado", "entregado", "cancelado"]),
+});
+
+export const esquemaId = z.coerce.number().int().positive();
+
+// Filtros de la lista de pedidos del admin (vienen en la dirección). Los vacíos se ignoran.
+const vacioAUndefined = (v) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+export const esquemaFiltrosPedidos = z.object({
+  estado: z.preprocess(vacioAUndefined, z.enum(["pendiente", "pagado", "enviado", "entregado", "cancelado"]).optional()),
+  numero: z.preprocess(
+    vacioAUndefined,
+    z.coerce.number("El número de pedido va solo con números.").int("El número de pedido va solo con números.").positive("El número de pedido va solo con números.").max(2_147_483_647).optional(),
+  ),
+  q: z.preprocess(vacioAUndefined, z.string().trim().max(100).optional()),
+});
+
+// Filtros del catálogo (vienen en la dirección: /api/productos?tipo=anillo,aro&orden=precio-asc)
+// Acepta singular o plural, igual que el front (tipo=anillos o tipo=anillo)
+const singular = { anillos: "anillo", collares: "collar", pulseras: "pulsera", aros: "aro" };
+const lista = (valores) =>
+  z
+    .string()
+    .optional()
+    .transform((t) =>
+      t ? t.split(",").map((v) => v.trim().toLowerCase()).map((v) => singular[v] || v) : [],
+    )
+    .pipe(z.array(z.enum(valores)));
+
+export const esquemaFiltros = z.object({
+  tipo: lista(["anillo", "collar", "pulsera", "aro"]),
+  material: lista(["oro", "plata"]),
+  min: z.coerce.number().int().min(0).optional(),
+  max: z.coerce.number().int().min(0).optional(),
+  q: z.string().trim().max(100).optional(),
+  orden: z.enum(["novedades", "precio-asc", "precio-desc"]).default("novedades"),
+});
