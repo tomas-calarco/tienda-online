@@ -1,0 +1,138 @@
+.catalogo {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: var(--esp-6);
+  align-items: start;
+}
+
+.catalogo__lateral {
+  position: sticky;
+  top: calc(var(--alto-encabezado) + var(--esp-4));
+  display: grid;
+  gap: var(--esp-4);
+  justify-items: start;
+}
+
+.filtros {
+  display: grid;
+  gap: var(--esp-5);
+  width: 100%;
+}
+
+.catalogo__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-5);
+  padding-bottom: var(--esp-3);
+  border-bottom: 1px solid var(--linea);
+}
+
+.catalogo__barra > p {
+  color: var(--gris-calido);
+}
+
+.catalogo .grilla-productos {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* ---------- Tablet y celular: los filtros van en un panel lateral ---------- */
+@media (max-width: 899px) {
+  .catalogo {
+    grid-template-columns: 1fr;
+  }
+
+  .catalogo .grilla-productos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .catalogo__barra {
+    flex-wrap: wrap;
+  }
+
+  .catalogo__barra > p {
+    width: 100%;
+  }
+
+  .catalogo__boton-filtros {
+    min-height: 44px;
+    padding: 0 var(--esp-4);
+  }
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .catalogo .grilla-productos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .catalogo__barra .campo--en-linea .etiqueta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+.panel-filtros {
+  margin: 0 0 0 auto;
+  width: min(360px, 90vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--crema);
+  color: var(--negro);
+}
+
+.panel-filtros[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-filtros::backdrop {
+  background: rgba(20, 18, 16, 0.5);
+}
+
+.panel-filtros__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--esp-3) var(--esp-4);
+  border-bottom: 1px solid var(--linea);
+}
+
+.panel-filtros__cabecera h2 {
+  font-size: var(--titulo-s);
+}
+
+.panel-filtros__cerrar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+}
+
+.panel-filtros .filtros {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--esp-4);
+}
+
+.panel-filtros__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  border-top: 1px solid var(--linea);
+}
+
+.panel-filtros__pie .boton {
+  flex: 1;
+}

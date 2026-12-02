@@ -1,0 +1,81 @@
+.checkout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: var(--esp-7);
+  align-items: start;
+}
+
+.checkout__formulario {
+  display: grid;
+  gap: var(--esp-6);
+  max-width: var(--ancho-texto);
+}
+
+.checkout__bloque {
+  gap: var(--esp-4);
+}
+
+.checkout__subtitulo {
+  font-family: var(--fuente-titulos);
+  font-weight: 300;
+  font-size: var(--titulo-s);
+  line-height: 1.2;
+  margin-bottom: var(--esp-3);
+}
+
+.campo__ayuda {
+  font-size: var(--texto-s);
+  color: var(--gris-calido);
+}
+
+.pagos {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+.pagos__boton {
+  width: 100%;
+}
+
+.pagos__aviso {
+  padding: var(--esp-3) var(--esp-4);
+  background: var(--negro);
+  color: var(--crema);
+}
+
+.resumen__lineas {
+  display: grid;
+  gap: var(--esp-3);
+  width: 100%;
+}
+
+.resumen__lineas li {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: var(--esp-3);
+  align-items: center;
+  font-size: var(--texto-s);
+}
+
+.resumen__lineas img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+}
+
+.resumen__cantidad {
+  color: var(--gris-calido);
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .checkout {
+    grid-template-columns: 1fr;
+    gap: var(--esp-6);
+  }
+
+  /* En celular, el resumen del pedido va primero */
+  .checkout .resumen {
+    order: -1;
+  }
+}

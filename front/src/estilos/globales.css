@@ -165,6 +165,72 @@ h3 {
   text-transform: uppercase;
 }
 
+/* ---------- Grilla de productos: 4 columnas en compu, 3 en tablet y 2 en celular ---------- */
+.grilla-productos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--esp-6) var(--esp-4);
+}
+
+@media (max-width: 1023px) {
+  .grilla-productos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .grilla-productos {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--esp-5) var(--esp-3);
+  }
+}
+
+/* Encabezado de las páginas internas (catálogo, carrito, etc.) */
+.pagina {
+  padding-top: calc(var(--alto-encabezado) + var(--esp-7));
+  padding-bottom: var(--separacion-secciones);
+  min-height: 80vh;
+}
+
+.pagina__titulo {
+  font-size: var(--titulo-m);
+  margin-bottom: var(--esp-5);
+}
+
+@media (max-width: 767px) {
+  .pagina {
+    padding-top: calc(var(--alto-encabezado) + var(--esp-5));
+  }
+
+  .pagina__titulo {
+    font-size: var(--titulo-s);
+    margin-bottom: var(--esp-4);
+  }
+}
+
+/* Mensaje para cuando no hay nada que mostrar */
+.vacio {
+  display: grid;
+  justify-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-8) var(--esp-3);
+  text-align: center;
+  background: var(--crema-profundo);
+}
+
+.vacio .pagina__titulo {
+  margin-bottom: 0;
+}
+
+.vacio h2 {
+  font-size: var(--titulo-s);
+}
+
+.vacio p {
+  max-width: 44ch;
+  color: var(--gris-calido);
+}
+
 /* ---------- Botones ---------- */
 .boton {
   display: inline-flex;
@@ -241,4 +307,84 @@ h3 {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* ---------- Campos de formulario ---------- */
+.campo {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+.campo--en-linea {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+.campo label,
+.campo .etiqueta {
+  color: var(--negro);
+}
+
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="search"],
+select,
+textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--esp-2) var(--esp-3);
+  font: inherit;
+  color: var(--negro);
+  background: var(--crema);
+  border: 1px solid var(--gris-calido); /* contraste 5,2:1 para que el borde se vea */
+  border-radius: 2px;
+  transition: border-color var(--transicion);
+}
+
+.campo--en-linea select {
+  width: auto;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--negro);
+}
+
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.campo__error {
+  color: var(--error);
+  font-size: var(--texto-s);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--negro);
+  flex-shrink: 0;
+}
+
+fieldset {
+  border: 0;
+  display: grid;
+  gap: var(--esp-1);
+}
+
+legend {
+  margin-bottom: var(--esp-2);
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-height: 40px;
+  cursor: pointer;
 }

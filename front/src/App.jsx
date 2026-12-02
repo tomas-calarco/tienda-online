@@ -4,7 +4,15 @@ import Encabezado from "./componentes/Encabezado.jsx";
 import { debeMostrarIntro } from "./componentes/intro-vista.js";
 import Pie from "./componentes/Pie.jsx";
 import FavoritosProveedor from "./contexto/FavoritosProveedor.jsx";
+import CarritoProveedor from "./contexto/CarritoProveedor.jsx";
+import Aviso from "./componentes/Aviso.jsx";
+import Carrito from "./paginas/Carrito.jsx";
+import Catalogo from "./paginas/Catalogo.jsx";
+import Checkout from "./paginas/Checkout.jsx";
+import Favoritos from "./paginas/Favoritos.jsx";
 import Inicio from "./paginas/Inicio.jsx";
+import NoEncontrado from "./paginas/NoEncontrado.jsx";
+import Producto from "./paginas/Producto.jsx";
 import Proximamente from "./paginas/Proximamente.jsx";
 
 // La intro (y Three.js, que pesa bastante) se descarga solo si hay que mostrarla
@@ -23,53 +31,42 @@ export default function App() {
 
   return (
     <FavoritosProveedor>
-      {mostrarIntro && (
-        <Suspense fallback={<div className="intro-cargando" />}>
-          <Intro alCerrar={cerrarIntro} />
-        </Suspense>
-      )}
+      <CarritoProveedor>
+        {mostrarIntro && (
+          <Suspense fallback={<div className="intro-cargando" />}>
+            <Intro alCerrar={cerrarIntro} />
+          </Suspense>
+        )}
 
-      {/* Mientras está la intro, el resto de la página no se puede usar con el teclado */}
-      <div inert={mostrarIntro}>
-        <a href="#contenido" className="saltar-al-contenido">
-          Saltar al contenido
-        </a>
-        <Encabezado transparente={esInicio} />
-        <main id="contenido" tabIndex={-1}>
-          <Routes>
-            <Route path="/" element={<Inicio />} />
-            <Route
-              path="/catalogo"
-              element={<Proximamente titulo="Catálogo" texto="Todas las piezas, con filtros por tipo, material y precio." />}
-            />
-            <Route
-              path="/colecciones"
-              element={<Proximamente titulo="Colecciones" texto="Las piezas agrupadas por colección." />}
-            />
-            <Route
-              path="/producto/:id"
-              element={<Proximamente titulo="Producto" texto="Fotos, detalles y precio de cada pieza." />}
-            />
-            <Route
-              path="/favoritos"
-              element={<Proximamente titulo="Favoritos" texto="Las piezas que guardaste con el corazón." />}
-            />
-            <Route
-              path="/carrito"
-              element={<Proximamente titulo="Carrito" texto="Lo que elegiste para comprar." />}
-            />
-            <Route
-              path="/nosotros"
-              element={<Proximamente titulo="Nosotros" texto="La historia detrás de tomy.glow." />}
-            />
-            <Route
-              path="*"
-              element={<Proximamente titulo="Página no encontrada" texto="Esta dirección no existe. Probá desde el inicio." />}
-            />
-          </Routes>
-        </main>
-        <Pie />
-      </div>
+        {/* Mientras está la intro, el resto de la página no se puede usar con el teclado */}
+        <div inert={mostrarIntro}>
+          <a href="#contenido" className="saltar-al-contenido">
+            Saltar al contenido
+          </a>
+          <Encabezado transparente={esInicio} />
+          <main id="contenido" tabIndex={-1}>
+            <Routes>
+              <Route path="/" element={<Inicio />} />
+              <Route path="/catalogo" element={<Catalogo />} />
+              <Route path="/producto/:id" element={<Producto />} />
+              <Route path="/favoritos" element={<Favoritos />} />
+              <Route path="/carrito" element={<Carrito />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route
+                path="/colecciones"
+                element={<Proximamente titulo="Colecciones" texto="Las piezas agrupadas por colección." />}
+              />
+              <Route
+                path="/nosotros"
+                element={<Proximamente titulo="Nosotros" texto="La historia detrás de tomy.glow." />}
+              />
+              <Route path="*" element={<NoEncontrado />} />
+            </Routes>
+          </main>
+          <Pie />
+          <Aviso />
+        </div>
+      </CarritoProveedor>
     </FavoritosProveedor>
   );
 }
