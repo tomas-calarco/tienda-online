@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import SelectorCantidad from "../componentes/SelectorCantidad.jsx";
 import { useCarrito } from "../contexto/carrito-contexto.js";
+import EstadoCarga from "../componentes/EstadoCarga.jsx";
+import { useProductos } from "../contexto/productos-contexto.js";
 import { formatearPrecio } from "../datos/productos.js";
 import { armarResumen } from "../utilidades/resumen-carrito.js";
 import { useTitulo } from "../utilidades/use-titulo.js";
@@ -9,7 +11,16 @@ import "./carrito.css";
 export default function Carrito() {
   useTitulo("Carrito");
   const { items, cambiarCantidad, quitar } = useCarrito();
-  const { lineas, subtotal } = armarResumen(items);
+  const { estado, buscarProducto } = useProductos();
+  const { lineas, subtotal } = armarResumen(items, buscarProducto);
+
+  if (estado !== "listo") {
+    return (
+      <div className="pagina contenedor">
+        <EstadoCarga titulo="Carrito" />
+      </div>
+    );
+  }
 
   if (lineas.length === 0) {
     return (

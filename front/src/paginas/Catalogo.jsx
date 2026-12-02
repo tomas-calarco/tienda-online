@@ -1,8 +1,10 @@
 import { useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { IconoCerrar } from "../componentes/Iconos.jsx";
+import EstadoCarga from "../componentes/EstadoCarga.jsx";
 import TarjetaProducto from "../componentes/TarjetaProducto.jsx";
-import { materiales, productosPorNovedad, rangosDePrecio, tipos } from "../datos/productos.js";
+import { useProductos } from "../contexto/productos-contexto.js";
+import { materiales, rangosDePrecio, tipos } from "../datos/productos.js";
 import { useMediaQuery } from "../utilidades/use-media-query.js";
 import { useTitulo } from "../utilidades/use-titulo.js";
 import "./catalogo.css";
@@ -28,10 +30,11 @@ function leerFiltros(parametros) {
 
 const sinTildes = (texto) => texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-function filtrar(filtros) {
+// productos ya viene ordenado por novedad (los más nuevos primero)
+function filtrar(productos, filtros) {
   const rango = rangosDePrecio.find((r) => r.valor === filtros.precio);
   const busqueda = sinTildes(filtros.q.trim());
-  const resultado = productosPorNovedad.filter(
+  const resultado = productos.filter(
     (p) =>
       (filtros.tipo.length === 0 || filtros.tipo.includes(p.tipo)) &&
       (filtros.material.length === 0 || filtros.material.includes(p.material.toLowerCase())) &&
@@ -112,8 +115,9 @@ function Filtros({ filtros, cambiar, alternarEnLista }) {
 export default function Catalogo() {
   useTitulo("Catálogo");
   const [parametros, setParametros] = useSearchParams();
+  const { productos, estado } = useProductos();
   const filtros = leerFiltros(parametros);
-  const resultado = filtrar(filtros);
+  const resultado = filtrar(productos, filtros);
   const esAngosta = useMediaQuery("(max-width: 899px)");
   const panel = useRef(null);
 
@@ -157,7 +161,7 @@ export default function Catalogo() {
         <section className="catalogo__resultados" aria-labelledby="cantidad-resultados">
           <div className="catalogo__barra">
             <p id="cantidad-resultados" aria-live="polite">
-              {resultado.length === 1 ? "1 producto" : `${resultado.length} productos`}
+              {estado !== "listo" ? "" : resultado.length === 1 ? "1 producto" : `${resultado.length} productos`}
             </p>
 
             {esAngosta && (
@@ -184,7 +188,9 @@ export default function Catalogo() {
             </div>
           </div>
 
-          {resultado.length > 0 ? (
+          {estado !== "listo" ? (
+            <EstadoCarga />
+          ) : resultado.length > 0 ? (
             <ul className="grilla-productos catalogo__grilla">
               {resultado.map((producto) => (
                 <li key={producto.id}>

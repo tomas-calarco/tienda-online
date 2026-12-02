@@ -1,13 +1,32 @@
 import { Link } from "react-router-dom";
 import TarjetaProducto from "../componentes/TarjetaProducto.jsx";
-import { buscarProducto, fotoPortada, productosPorNovedad } from "../datos/productos.js";
+import EstadoCarga from "../componentes/EstadoCarga.jsx";
+import { useProductos } from "../contexto/productos-contexto.js";
+import { fotoPortada } from "../datos/productos.js";
 import "./inicio.css";
 
-const novedades = productosPorNovedad.slice(0, 4);
 // PLACEHOLDER: más adelante esto va a salir de las ventas reales
-const masElegidos = ["collar-perlas", "anillo-rosa", "collar-corazon", "aros-piedra"].map(buscarProducto);
+const slugsMasElegidos = ["collar-perlas", "anillo-rosa", "collar-corazon", "aros-piedra"];
+
+function Vitrina({ lista }) {
+  const { estado } = useProductos();
+  if (estado !== "listo") return <EstadoCarga />;
+  return (
+    <ul className="grilla-productos">
+      {lista.map((producto) => (
+        <li key={producto.id}>
+          <TarjetaProducto producto={producto} />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function Inicio() {
+  const { productos, buscarProducto } = useProductos();
+  const novedades = productos.slice(0, 4);
+  const masElegidos = slugsMasElegidos.map(buscarProducto).filter(Boolean);
+
   return (
     <div className="escenario">
       {/* Foto fija de fondo: las secciones de productos suben por encima */}
@@ -37,13 +56,7 @@ export default function Inicio() {
               Ver todo →
             </Link>
           </div>
-          <ul className="grilla-productos">
-            {novedades.map((producto) => (
-              <li key={producto.id}>
-                <TarjetaProducto producto={producto} />
-              </li>
-            ))}
-          </ul>
+          <Vitrina lista={novedades} />
         </section>
 
         {/* Hueco sin fondo: se vuelve a ver la foto */}
@@ -61,13 +74,7 @@ export default function Inicio() {
               Ver todo →
             </Link>
           </div>
-          <ul className="grilla-productos">
-            {masElegidos.map((producto) => (
-              <li key={producto.id}>
-                <TarjetaProducto producto={producto} />
-              </li>
-            ))}
-          </ul>
+          <Vitrina lista={masElegidos} />
         </section>
       </div>
     </div>

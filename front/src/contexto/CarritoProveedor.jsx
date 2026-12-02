@@ -1,27 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buscarProducto } from "../datos/productos.js";
 import { CarritoContexto } from "./carrito-contexto.js";
+import { useProductos } from "./productos-contexto.js";
 
 const CLAVE = "tomyglow-carrito";
 
-// Por ahora el carrito vive en este navegador. Guardamos solo el id y la cantidad:
-// el precio siempre sale de los datos de la tienda (y más adelante lo va a validar el servidor),
-// nunca de lo que haya quedado guardado en el navegador.
+// El carrito vive en este navegador. Guardamos solo el id y la cantidad:
+// el precio sale de los productos que manda el servidor, y al comprar el servidor lo vuelve a calcular.
+// Si un producto guardado ya no existe, el resumen del carrito lo deja afuera.
 function leerGuardado() {
   try {
     const guardado = JSON.parse(localStorage.getItem(CLAVE));
     if (!Array.isArray(guardado)) return [];
     return guardado.filter(
-      (item) => buscarProducto(item?.id) && Number.isInteger(item.cantidad) && item.cantidad > 0,
+      (item) => typeof item?.id === "string" && Number.isInteger(item.cantidad) && item.cantidad > 0,
     );
   } catch {
     return [];
   }
 }
 
-const limitarAlStock = (id, cantidad) => Math.max(0, Math.min(cantidad, buscarProducto(id)?.stock ?? 0));
-
 export default function CarritoProveedor({ children }) {
+  const { buscarProducto } = useProductos();
   const [items, setItems] = useState(leerGuardado);
   const [aviso, setAviso] = useState(null);
   const contadorAvisos = useRef(0);
@@ -42,6 +41,8 @@ export default function CarritoProveedor({ children }) {
   const cerrarAviso = useCallback(() => setAviso(null), []);
 
   const valor = useMemo(() => {
+    const limitarAlStock = (id, cantidad) => Math.max(0, Math.min(cantidad, buscarProducto(id)?.stock ?? 0));
+
     const cambiarCantidad = (id, cantidad) =>
       setItems((actuales) =>
         actuales
@@ -51,7 +52,8 @@ export default function CarritoProveedor({ children }) {
 
     return {
       items,
-      cantidadTotal: items.reduce((suma, item) => suma + item.cantidad, 0),
+      // Cuenta solo lo que se puede comprar (lo mismo que muestra el carrito)
+      cantidadTotal: items.reduce((suma, item) => suma + limitarAlStock(item.id, item.cantidad), 0),
       cantidadDe: (id) => items.find((item) => item.id === id)?.cantidad ?? 0,
       // Suma al carrito sin pasarse del stock. Devuelve cuántas unidades se agregaron de verdad.
       agregar(id, cantidad = 1) {
@@ -69,10 +71,11 @@ export default function CarritoProveedor({ children }) {
       },
       cambiarCantidad,
       quitar: (id) => setItems((actuales) => actuales.filter((item) => item.id !== id)),
+      vaciar: () => setItems([]),
       aviso,
       cerrarAviso,
     };
-  }, [items, aviso, mostrarAviso, cerrarAviso]);
+  }, [items, aviso, mostrarAviso, cerrarAviso, buscarProducto]);
 
   return <CarritoContexto.Provider value={valor}>{children}</CarritoContexto.Provider>;
 }
