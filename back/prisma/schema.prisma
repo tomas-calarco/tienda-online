@@ -2,12 +2,15 @@
 // Cada "model" es una tabla. Después de cambiar este archivo hay que correr: npm run db:migrar
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "native" = tu compu; "rhel-openssl-3.0.x" = los servidores de Vercel
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // la que usa la tienda: la de Neon "pooled" (con -pooler en la dirección)
+  directUrl = env("DIRECT_URL") // la que usan las migraciones: la directa de Neon (sin -pooler)
 }
 
 enum Tipo {

@@ -1,10 +1,12 @@
-// Lee la configuración de las variables de entorno (archivo .env, que nunca se sube a GitHub).
+// Lee la configuración de las variables de entorno.
+// En tu compu salen del archivo .env (que nunca se sube a GitHub); en Vercel, de las variables
+// cargadas en el panel del proyecto (ahí no hay archivo .env).
 // Si falta algo importante, el servidor no arranca y avisa qué falta.
 
 function obligatoria(nombre) {
   const valor = process.env[nombre];
   if (!valor) {
-    console.error(`Falta la variable de entorno ${nombre}. Copiá .env.example a .env y completala.`);
+    console.error(`Falta la variable de entorno ${nombre}. En tu compu: copiá .env.example a .env y completala. En Vercel: cargala en Settings > Environment Variables.`);
     process.exit(1);
   }
   return valor;
@@ -22,5 +24,6 @@ export const config = {
   puerto: Number(process.env.PORT) || 3000,
   urlFront: obligatoria("FRONT_URL"),
   secretoSesion: secreto,
-  enProduccion: process.env.NODE_ENV === "production",
+  // En Vercel siempre es producción (Vercel define la variable VERCEL): cookie solo por HTTPS y trust proxy
+  enProduccion: process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL),
 };
