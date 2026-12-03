@@ -10,7 +10,8 @@ Se encarga de los productos, los pedidos (con precio y stock calculados acá, nu
    npm install
    ```
 2. Copiar `.env.example` como `.env` y completar los valores:
-   - `DATABASE_URL`: la "connection string" de Neon (empieza con `postgresql://`). Es secreta: va solo en el `.env`.
+   - `DATABASE_URL`: la "connection string" de Neon con **Connection pooling** activado (tiene `-pooler` en la dirección; empieza con `postgresql://`). Es secreta: va solo en el `.env`.
+   - `DIRECT_URL`: la misma, pero con **Connection pooling** desactivado (sin `-pooler`). La usan las migraciones.
    - `SESSION_SECRET`: una clave larga al azar. Se puede generar con:
      ```
      node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
@@ -29,11 +30,13 @@ Se encarga de los productos, los pedidos (con precio y stock calculados acá, nu
 ## Día a día
 
 - `npm run dev`: levanta la API en http://localhost:3000 y se reinicia sola cuando cambia el código.
-- `npm start`: la levanta sin reiniciarse sola (para producción).
+- `npm start`: la levanta sin reiniciarse sola.
 - `npm run db:migrar`: después de cambiar `prisma/schema.prisma`, actualiza las tablas.
 - Para ver la tienda conectada, también tiene que estar andando el front (`npm run dev` en `front/`): el front le pasa a esta API todo lo que empieza con `/api`.
 
-Si justo después de una migración aparece un error como `column "..." is of type jsonb but expression is of type text[]`, es la conexión de Neon que todavía recuerda la tabla vieja: esperá unos minutos o reiniciá el servidor y probá de nuevo.
+- `npm run db:desplegar`: aplica las migraciones que falten sin crear nuevas (`prisma migrate deploy`). Vercel lo hace solo en cada publicación.
+
+Si justo después de una migración aparece un error como `column "..." is of type jsonb but expression is of type text[]`, es la conexión de Neon que todavía recuerda la tabla vieja: esperá unos minutos o reiniciá el servidor y probá de nuevo. Agregando `&pgbouncer=true` al final de `DATABASE_URL` no vuelve a pasar.
 
 ## Rutas de la API
 
@@ -49,3 +52,40 @@ Admin (necesitan haber iniciado sesión):
 - `GET /api/admin/pedidos` (filtros: `numero`, `q` = nombre o email del cliente, `estado`), `GET /api/admin/pedidos/:id`, `PATCH /api/admin/pedidos/:id` (cambiar estado)
 
 Todas las rutas que cambian datos esperan JSON (`Content-Type: application/json`).
+
+## Publicar en Vercel
+
+La tienda entera (front + API) se publica como **un solo proyecto de Vercel**, con una sola dirección:
+
+- Las páginas salen de `front/dist`, que Vercel arma con `npm run build` del front. Cualquier dirección que no sea un archivo (por ejemplo `/catalogo` o `/admin`) abre `index.html` y React Router muestra la página que corresponde.
+- Todo lo que empieza con `/api` lo atiende esta misma app de Express como **función de Vercel** (`api/index.js`, en la raíz del repo). Como la tienda y la API comparten dirección, la cookie del admin funciona igual que en tu compu.
+- La configuración está en `vercel.json`, en la raíz del repo.
+
+### Qué pasa en cada publicación
+
+1. Se instalan las librerías de `front/` y de `back/`.
+2. Se arma el front (`front/dist`).
+3. `prisma generate` prepara la conexión a la base para los servidores de Vercel.
+4. **Solo en producción** (la rama `main`) se corre `prisma migrate deploy`, que aplica a la base las migraciones nuevas de `prisma/migrations`. No borra datos ni crea migraciones: solo aplica las que ya están en el repo y todavía no se aplicaron. En las versiones de prueba (otras ramas) no se toca la base. Lo hace `scripts/migrar-en-vercel.js`.
+
+### Paso a paso (la primera vez)
+
+1. Entrá a https://vercel.com y creá una cuenta con **Continue with GitHub**.
+2. **Add New… > Project** y elegí el repo `tienda-online` (**Import**).
+3. En **Root Directory** dejá la raíz del repo (`./`), no `front` ni `back`. **Framework Preset**: *Other*. Los comandos de instalación y armado ya vienen en `vercel.json`: no hace falta tocarlos.
+4. Abrí **Environment Variables** y cargá estas variables (los valores los pegás vos ahí, nunca en el código ni en un chat):
+   - `DATABASE_URL`: la de Neon con pooling (`-pooler`), con `&pgbouncer=true` al final.
+   - `DIRECT_URL`: la de Neon sin pooling (sin `-pooler`).
+   - `SESSION_SECRET`: generá una **nueva** (con el comando de "Primera vez"), distinta de la de tu compu.
+   - `FRONT_URL`: la dirección que te da Vercel, por ejemplo `https://tienda-online.vercel.app` (sin `/` al final). Si todavía no la sabés, poné una provisoria y cambiala después del primer deploy.
+   - No hace falta cargar `PORT` ni `NODE_ENV` (Vercel ya se encarga), ni `ADMIN_EMAIL` / `ADMIN_PASSWORD` (el admin ya está creado en la base).
+5. **Deploy**. Cuando termine, abrí la dirección y probá la tienda y `/admin`.
+6. Si cambiaste `FRONT_URL` después del primer deploy: **Deployments > ⋯ > Redeploy** para que tome el valor nuevo.
+
+De ahí en más, cada merge a `main` se publica solo. Cada rama nueva tiene su propia dirección de prueba (preview) que usa la misma base. Ojo: los pedidos y cambios que hagas ahí son reales.
+
+### Diferencias con tu compu
+
+- **Límite de intentos de login:** se guarda en memoria y en Vercel cada función puede arrancar de cero o haber varias a la vez, así que el bloqueo de 5 intentos queda menos estricto que en tu compu. La contraseña larga y hasheada sigue siendo la protección principal. Si hiciera falta algo más firme, se puede guardar el conteo en la base.
+- **Variables:** en Vercel no hay archivo `.env`. La API lee las variables cargadas en el panel (**Settings > Environment Variables**).
+- **Cookie del admin:** en Vercel solo viaja por HTTPS.

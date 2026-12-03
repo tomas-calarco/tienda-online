@@ -1,0 +1,6 @@
+{
+  "name": "tienda-online",
+  "private": true,
+  "description": "tomy.glow: front (front/) y API (back/). Este archivo solo existe para publicar en Vercel.",
+  "type": "module"
+}

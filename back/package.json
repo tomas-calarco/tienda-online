@@ -6,10 +6,12 @@
   "description": "Backend de tomy.glow: API de productos, pedidos y panel de admin",
   "scripts": {
     "dev": "node --watch --env-file=.env src/servidor.js",
-    "start": "node --env-file=.env src/servidor.js",
+    "start": "node --env-file-if-exists=.env src/servidor.js",
     "db:generar": "prisma generate",
     "db:migrar": "prisma migrate dev",
-    "db:semilla": "node --env-file=.env prisma/semilla.js"
+    "db:semilla": "node --env-file=.env prisma/semilla.js",
+    "db:desplegar": "prisma migrate deploy",
+    "vercel-build": "prisma generate && node scripts/migrar-en-vercel.js"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
