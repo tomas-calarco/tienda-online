@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import { Router } from "express";
 import { db } from "../db.js";
+import { avisarCambioDeEstado } from "../mails/avisos.js";
 import { ErrorConEstado } from "../middlewares/errores.js";
 import { requiereAdmin } from "../middlewares/requiere-admin.js";
 import { estaBloqueado, limpiarIntentos, sumarIntento } from "../seguridad/limite-intentos.js";
@@ -136,13 +137,25 @@ rutasAdmin.get("/pedidos/:id", async (req, res) => {
 
 // PATCH /api/admin/pedidos/:id { estado }
 // Si un pedido se cancela, las unidades vuelven al stock (y si se reactiva, se vuelven a descontar).
+// Al pasar a "pagado", "enviado", "listo para retirar" o "cancelado" se le manda un mail al cliente; la respuesta dice qué pasó con ese mail.
 rutasAdmin.patch("/pedidos/:id", async (req, res) => {
   const id = esquemaId.parse(req.params.id);
   const { estado } = esquemaEstadoPedido.parse(req.body);
 
-  const pedido = await db.$transaction(async (tx) => {
+  const { pedido, anterior } = await db.$transaction(async (tx) => {
     const actual = await tx.pedido.findUnique({ where: { id }, include: { items: true } });
     if (!actual) throw new ErrorConEstado(404, "No existe ese pedido.");
+    // "Enviado" es solo para pedidos con envío y "Listo para retirar", solo para los que se retiran
+    if (estado === "enviado" && actual.entrega === "retiro") {
+      throw new ErrorConEstado(400, "Este pedido se retira en el local: usá «Listo para retirar».");
+    }
+    // Un pedido entregado ya no se cancela: la joya está con el cliente y el stock no puede volver solo
+    if (estado === "cancelado" && actual.estado === "entregado") {
+      throw new ErrorConEstado(400, "Este pedido ya fue entregado: no se puede cancelar.");
+    }
+    if (estado === "listo_para_retirar" && actual.entrega === "envio") {
+      throw new ErrorConEstado(400, "Este pedido es con envío: usá «Enviado».");
+    }
 
     if (actual.estado !== "cancelado" && estado === "cancelado") {
       for (const item of actual.items) {
@@ -158,8 +171,10 @@ rutasAdmin.patch("/pedidos/:id", async (req, res) => {
         if (count === 0) throw new ErrorConEstado(409, `No hay stock suficiente de ${item.nombre} para reactivar el pedido.`);
       }
     }
-    return tx.pedido.update({ where: { id }, data: { estado }, include: { items: true } });
+    const actualizado = await tx.pedido.update({ where: { id }, data: { estado }, include: { items: true } });
+    return { pedido: actualizado, anterior: actual.estado };
   });
 
-  res.json(pedido);
+  const mail = await avisarCambioDeEstado(pedido, anterior); // "enviado", "error", "desactivado" o null
+  res.json({ ...pedido, mail });
 });

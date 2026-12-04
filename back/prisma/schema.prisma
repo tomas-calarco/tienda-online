@@ -28,9 +28,23 @@ enum Material {
 enum EstadoPedido {
   pendiente
   pagado
-  enviado
+  enviado // solo pedidos con envío
+  listo_para_retirar // solo pedidos con retiro
   entregado
   cancelado
+}
+
+// Cómo recibe el pedido el cliente
+enum Entrega {
+  envio // se lo mandamos a su dirección
+  retiro // lo pasa a buscar
+}
+
+// Con qué eligió pagar en el checkout (por ahora el pago se coordina por email)
+enum MetodoPago {
+  mercadopago
+  tarjeta
+  transferencia
 }
 
 model Producto {
@@ -50,15 +64,17 @@ model Producto {
 }
 
 model Pedido {
-  id        Int          @id @default(autoincrement())
-  estado    EstadoPedido @default(pendiente)
-  nombre    String
-  email     String
-  telefono  String
-  direccion String
-  total     Int // calculado por el servidor, nunca por el navegador
-  creado    DateTime     @default(now())
-  items     PedidoItem[]
+  id         Int          @id @default(autoincrement())
+  estado     EstadoPedido @default(pendiente)
+  nombre     String
+  email      String
+  telefono   String
+  entrega    Entrega      @default(envio)
+  direccion  String       @default("") // vacía si lo retira
+  metodoPago MetodoPago? // vacío en los pedidos hechos antes de guardar este dato
+  total      Int // calculado por el servidor, nunca por el navegador
+  creado     DateTime     @default(now())
+  items      PedidoItem[]
 }
 
 model PedidoItem {

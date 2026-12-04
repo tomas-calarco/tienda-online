@@ -80,14 +80,14 @@ export default function Carrito() {
             </div>
             <div>
               <dt>Envío</dt>
-              <dd>A calcular</dd>
+              <dd>Gratis</dd>
             </div>
             <div className="resumen__total">
               <dt>Total</dt>
               <dd>{formatearPrecio(subtotal)}</dd>
             </div>
           </dl>
-          <p className="resumen__nota">El envío se calcula en el próximo paso.</p>
+          <p className="resumen__nota">Envío gratis a domicilio o retiro en el local: lo elegís en el próximo paso.</p>
           <Link to="/checkout" className="boton boton--principal resumen__boton">
             Finalizar compra
           </Link>

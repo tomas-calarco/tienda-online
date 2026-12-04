@@ -40,9 +40,23 @@ export const estadosPedido = [
   { valor: "pendiente", texto: "Pendiente de pago" },
   { valor: "pagado", texto: "Pagado" },
   { valor: "enviado", texto: "Enviado" },
+  { valor: "listo_para_retirar", texto: "Listo para retirar" },
   { valor: "entregado", texto: "Entregado" },
   { valor: "cancelado", texto: "Cancelado" },
 ];
+
+export const metodosPago = { mercadopago: "Mercado Pago", tarjeta: "Tarjeta", transferencia: "Transferencia" };
+
+export const textoEstado = (valor) => estadosPedido.find((e) => e.valor === valor)?.texto ?? valor;
+
+// Los estados que tienen sentido para un pedido: "Enviado" solo si es con envío, "Listo para retirar" solo si se retira,
+// y un pedido entregado ya no se puede cancelar
+export const estadosPara = (pedido) =>
+  estadosPedido.filter(
+    (e) =>
+      e.valor !== (pedido.entrega === "retiro" ? "enviado" : "listo_para_retirar") &&
+      !(e.valor === "cancelado" && pedido.estado === "entregado"),
+  );
 
 export const formatearFecha = (fecha) =>
   new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" }).format(new Date(fecha));
