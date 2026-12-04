@@ -31,6 +31,9 @@ export const tiposAdmin = [
   { valor: "aro", texto: "Aro" },
 ];
 
+// Las mismas colecciones de la tienda (nombre y slug)
+export { colecciones as coleccionesAdmin } from "../datos/colecciones.js";
+
 export const materialesAdmin = [
   { valor: "oro", texto: "Oro" },
   { valor: "plata", texto: "Plata" },

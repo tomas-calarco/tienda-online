@@ -57,6 +57,7 @@ export function adaptarProducto(p) {
     nombre: p.nombre,
     tipo: plural[p.tipo] ?? p.tipo,
     material: conMayuscula[p.material] ?? p.material,
+    coleccion: p.coleccion ?? null,
     precio: p.precio,
     stock: p.stock,
     fecha: p.creado,

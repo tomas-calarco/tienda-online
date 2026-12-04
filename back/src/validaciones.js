@@ -50,6 +50,8 @@ export const esquemaLogin = z.object({
 
 const url = z.string().trim().url("Tiene que ser una dirección (URL) válida.").max(500).startsWith("https://", "La foto tiene que empezar con https://");
 
+export const colecciones = ["eslabones", "esencial", "brillo", "ceremonia"];
+
 export const esquemaProducto = z.object({
   slug: z
     .string()
@@ -64,6 +66,8 @@ export const esquemaProducto = z.object({
   stock: z.number().int().min(0).max(100_000),
   tipo: z.enum(["anillo", "collar", "pulsera", "aro"]),
   material: z.enum(["oro", "plata"]),
+  // Colección opcional: null = sin colección
+  coleccion: z.enum(colecciones).nullable().default(null),
   // Cada foto con su texto alternativo: lo que lee un lector de pantalla a quien no ve la imagen
   fotos: z
     .array(

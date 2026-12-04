@@ -5,6 +5,7 @@ import {
   crearProducto,
   darDeBaja,
   guardarProducto,
+  coleccionesAdmin,
   materialesAdmin,
   tiposAdmin,
   traerProductosAdmin,
@@ -20,6 +21,7 @@ const vacio = {
   stock: "0",
   tipo: "anillo",
   material: "oro",
+  coleccion: "", // "" = sin colección
   fotos: [{ url: "", alt: "" }],
   activo: true,
 };
@@ -51,6 +53,7 @@ export default function FormularioProducto() {
           ...encontrado,
           precio: String(encontrado.precio),
           stock: String(encontrado.stock),
+          coleccion: encontrado.coleccion ?? "",
           fotos: encontrado.fotos?.length ? encontrado.fotos : [{ url: "", alt: "" }],
         });
       })
@@ -136,6 +139,7 @@ function Formulario({ inicial, id }) {
       stock: leerNumero(datos.stock),
       tipo: datos.tipo,
       material: datos.material,
+      coleccion: datos.coleccion || null,
       fotos,
       activo: datos.activo,
     };
@@ -293,6 +297,23 @@ function Formulario({ inicial, id }) {
             </div>
           </div>
 
+          <div className="campo">
+            <label htmlFor="campo-coleccion">Colección</label>
+            <select {...propsCampo("coleccion")} value={datos.coleccion} onChange={(e) => cambiar("coleccion", e.target.value)}>
+              <option value="">Sin colección</option>
+              {coleccionesAdmin.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+            {errores.coleccion && (
+              <p id="error-coleccion" className="campo__error">
+                {errores.coleccion}
+              </p>
+            )}
+          </div>
+
           <label className="opcion">
             <input type="checkbox" checked={datos.activo} onChange={(e) => cambiar("activo", e.target.checked)} />
             Visible en la tienda
@@ -375,7 +396,7 @@ function Formulario({ inicial, id }) {
 }
 
 // Para el resumen de errores: a qué campo lleva cada link y cómo se llama
-const nombres = { nombre: "Nombre", slug: "Dirección", descripcion: "Descripción", precio: "Precio", stock: "Stock", tipo: "Tipo", material: "Material", fotos: "Fotos" };
+const nombres = { nombre: "Nombre", slug: "Dirección", descripcion: "Descripción", precio: "Precio", stock: "Stock", tipo: "Tipo", material: "Material", coleccion: "Colección", fotos: "Fotos" };
 
 function idDelCampo(campo) {
   const foto = campo.match(/^fotos\.(\d+)\.(url|alt)$/);
