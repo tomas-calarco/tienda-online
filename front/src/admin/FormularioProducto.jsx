@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTitulo } from "../utilidades/use-titulo.js";
+import { tamanoFoto } from "../utilidades/fotos.js";
 import {
   crearProducto,
   darDeBaja,
+  FOTOS_MAXIMO,
   guardarProducto,
   coleccionesAdmin,
   materialesAdmin,
+  subirFoto,
+  TAMANO_MAXIMO_FOTO,
   tiposAdmin,
+  TIPOS_FOTO,
   traerProductosAdmin,
 } from "./admin-api.js";
 import { ERROR_SOLO_NUMEROS, leerNumero, precioLegible } from "./numeros.js";
@@ -22,7 +27,7 @@ const vacio = {
   tipo: "anillo",
   material: "oro",
   coleccion: "", // "" = sin colección
-  fotos: [{ url: "", alt: "" }],
+  fotos: [],
   activo: true,
 };
 
@@ -54,7 +59,7 @@ export default function FormularioProducto() {
           precio: String(encontrado.precio),
           stock: String(encontrado.stock),
           coleccion: encontrado.coleccion ?? "",
-          fotos: encontrado.fotos?.length ? encontrado.fotos : [{ url: "", alt: "" }],
+          fotos: encontrado.fotos ?? [],
         });
       })
       .catch((e) => {
@@ -111,12 +116,66 @@ function Formulario({ inicial, id }) {
     setDatos((actual) => ({ ...actual, fotos: actual.fotos.map((f, j) => (j === i ? { ...f, [campo]: valor } : f)) }));
   };
 
-  const agregarFoto = () => setDatos((actual) => ({ ...actual, fotos: [...actual.fotos, { url: "", alt: "" }] }));
-  const quitarFoto = (i) => {
-    // Las fotos se renumeran: borramos sus mensajes de error para no marcar la foto equivocada
+  // Lleva el foco a la descripción de una foto (después de subirla, de agregarla o de moverla)
+  const enfocarFoto = (i) => requestAnimationFrame(() => document.getElementById(`foto-alt-${i}`)?.focus());
+
+  // Las fotos se renumeran al quitar o mover: borramos sus mensajes de error para no marcar la foto equivocada
+  const limpiarErroresFotos = () =>
     setErrores((actuales) => Object.fromEntries(Object.entries(actuales).filter(([c]) => !c.startsWith("fotos"))));
-    setDatos((actual) => ({ ...actual, fotos: actual.fotos.filter((_, j) => j !== i) }));
+
+  const agregarPorLink = () => {
+    setDatos((actual) => ({ ...actual, fotos: [...actual.fotos, { url: "", alt: "" }] }));
+    const i = datos.fotos.length;
+    requestAnimationFrame(() => document.getElementById(`foto-url-${i}`)?.focus());
   };
+  const quitarFoto = (i) => {
+    limpiarErroresFotos();
+    setDatos((actual) => ({ ...actual, fotos: actual.fotos.filter((_, j) => j !== i) }));
+    setAvisoFotos(`Quitaste la foto ${i + 1}.`);
+  };
+  const moverFoto = (i, paso) => {
+    const destino = i + paso;
+    limpiarErroresFotos();
+    setDatos((actual) => {
+      const fotos = [...actual.fotos];
+      [fotos[i], fotos[destino]] = [fotos[destino], fotos[i]];
+      return { ...actual, fotos };
+    });
+    setAvisoFotos(`La foto ahora es la número ${destino + 1}${destino === 0 ? " (la principal)" : ""}.`);
+    // El foco sigue al botón de la foto movida
+    requestAnimationFrame(() => document.getElementById(`foto-${paso < 0 ? "antes" : "despues"}-${destino}`)?.focus());
+  };
+
+  // Subir fotos desde la compu o el celular
+  const [subiendo, setSubiendo] = useState(false);
+  const [avisoFotos, setAvisoFotos] = useState("");
+  const [errorFotos, setErrorFotos] = useState("");
+  const selectorArchivo = useRef(null);
+
+  async function alElegirArchivo(e) {
+    const archivo = e.target.files?.[0];
+    e.target.value = ""; // así se puede volver a elegir el mismo archivo
+    if (!archivo) return;
+    setErrorFotos("");
+    if (!TIPOS_FOTO.includes(archivo.type)) return setErrorFotos("La foto tiene que ser JPG, PNG o WEBP.");
+    if (archivo.size > TAMANO_MAXIMO_FOTO) return setErrorFotos("La foto pesa más de 5 MB. Probá con una más liviana.");
+    setSubiendo(true);
+    setAvisoFotos("Subiendo la foto…");
+    try {
+      const url = await subirFoto(archivo);
+      const i = datos.fotos.length;
+      setDatos((actual) => ({ ...actual, fotos: [...actual.fotos, { url, alt: "" }] }));
+      limpiarError("fotos");
+      setAvisoFotos(`Foto ${i + 1} subida. Escribí su descripción.`);
+      enfocarFoto(i);
+    } catch (err) {
+      revisarSesion(err);
+      setAvisoFotos("");
+      setErrorFotos(err.message);
+    } finally {
+      setSubiendo(false);
+    }
+  }
 
   function mostrarErrores(porCampo, general) {
     setErrores(porCampo);
@@ -323,34 +382,51 @@ function Formulario({ inicial, id }) {
         <fieldset className="form-producto__bloque" disabled={enviando}>
           <legend className="admin__subtitulo">Fotos</legend>
           <p className="campo__ayuda">
-            Pegá la dirección de cada foto (tiene que empezar con https://). La primera es la principal. En
-            «Descripción de la foto» contá qué se ve: es lo que escucha una persona que usa lector de pantalla.
+            Hasta {FOTOS_MAXIMO} fotos (JPG, PNG o WEBP, de hasta 5 MB). La primera es la principal: usá «Antes» y «Después»
+            para ordenarlas. En «Descripción de la foto» contá qué se ve: es lo que escucha una persona que usa lector de
+            pantalla.
           </p>
           <MensajeError errores={errores} campo="fotos" />
 
+          {datos.fotos.length === 0 && <p className="admin__vacio">Todavía no tiene fotos.</p>}
           <ol className="fotos-admin">
             {datos.fotos.map((foto, i) => {
               const errUrl = errores[`fotos.${i}.url`];
               const errAlt = errores[`fotos.${i}.alt`];
+              const subida = foto.url.startsWith("https://res.cloudinary.com/");
               return (
                 <li key={i} className="foto-admin">
                   <div className="foto-admin__vista">
-                    {/^https:\/\//.test(foto.url) ? <img src={foto.url} alt="" width="96" height="96" /> : <span aria-hidden="true">Sin vista previa</span>}
+                    {/^https:\/\//.test(foto.url) ? (
+                      <img src={tamanoFoto(foto.url, 192)} alt="" width="96" height="96" />
+                    ) : (
+                      <span aria-hidden="true">Sin vista previa</span>
+                    )}
                   </div>
                   <div className="foto-admin__campos">
-                    <div className="campo">
-                      <label htmlFor={`foto-url-${i}`}>Foto {i + 1}: dirección</label>
-                      <input
-                        id={`foto-url-${i}`}
-                        type="url"
-                        value={foto.url}
-                        placeholder="https://…"
-                        onChange={(e) => cambiarFoto(i, "url", e.target.value)}
-                        aria-invalid={errUrl ? "true" : undefined}
-                        aria-describedby={errUrl ? `error-fotos-${i}-url` : undefined}
-                      />
-                      <MensajeError errores={errores} campo={`fotos.${i}.url`} />
-                    </div>
+                    {subida ? (
+                      <p className="foto-admin__origen">
+                        Foto {i + 1}
+                        {i === 0 && " (principal)"}: subida desde el panel
+                      </p>
+                    ) : (
+                      <div className="campo">
+                        <label htmlFor={`foto-url-${i}`}>
+                          Foto {i + 1}
+                          {i === 0 && " (principal)"}: dirección (link)
+                        </label>
+                        <input
+                          id={`foto-url-${i}`}
+                          type="url"
+                          value={foto.url}
+                          placeholder="https://images.unsplash.com/…"
+                          onChange={(e) => cambiarFoto(i, "url", e.target.value)}
+                          aria-invalid={errUrl ? "true" : undefined}
+                          aria-describedby={errUrl ? `error-fotos-${i}-url` : undefined}
+                        />
+                        <MensajeError errores={errores} campo={`fotos.${i}.url`} />
+                      </div>
+                    )}
                     <div className="campo">
                       <label htmlFor={`foto-alt-${i}`}>Foto {i + 1}: descripción de la foto</label>
                       <input
@@ -365,23 +441,60 @@ function Formulario({ inicial, id }) {
                       />
                       <MensajeError errores={errores} campo={`fotos.${i}.alt`} />
                     </div>
-                    <button type="button" className="link foto-admin__quitar" onClick={() => quitarFoto(i)}>
-                      Quitar foto {i + 1}
-                    </button>
+                    <div className="foto-admin__acciones">
+                      {i > 0 && (
+                        <button type="button" id={`foto-antes-${i}`} className="link" onClick={() => moverFoto(i, -1)} aria-label={`Mover la foto ${i + 1} antes`}>
+                          ← Antes
+                        </button>
+                      )}
+                      {i < datos.fotos.length - 1 && (
+                        <button type="button" id={`foto-despues-${i}`} className="link" onClick={() => moverFoto(i, 1)} aria-label={`Mover la foto ${i + 1} después`}>
+                          Después →
+                        </button>
+                      )}
+                      <button type="button" className="link foto-admin__quitar" onClick={() => quitarFoto(i)}>
+                        Quitar foto {i + 1}
+                      </button>
+                    </div>
                   </div>
                 </li>
               );
             })}
           </ol>
-          {datos.fotos.length < 10 && (
-            <button type="button" className="boton boton--secundario" onClick={agregarFoto}>
-              Agregar otra foto
-            </button>
+
+          {datos.fotos.length < FOTOS_MAXIMO ? (
+            <div className="fotos-admin__agregar">
+              <input
+                ref={selectorArchivo}
+                type="file"
+                accept={TIPOS_FOTO.join(",")}
+                className="solo-lectores"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={alElegirArchivo}
+              />
+              <button type="button" className="boton boton--secundario" onClick={() => selectorArchivo.current?.click()} disabled={subiendo}>
+                {subiendo ? "Subiendo…" : "Subir foto"}
+              </button>
+              <button type="button" className="link" onClick={agregarPorLink} disabled={subiendo}>
+                o agregar una por dirección (link)
+              </button>
+            </div>
+          ) : (
+            <p className="campo__ayuda">Ya tiene {FOTOS_MAXIMO} fotos, el máximo. Quitá una para agregar otra.</p>
+          )}
+          <p role="status" className="campo__ayuda">
+            {avisoFotos}
+          </p>
+          {errorFotos && (
+            <p role="alert" className="campo__error">
+              {errorFotos}
+            </p>
           )}
         </fieldset>
 
         <div className="form-producto__acciones">
-          <button type="submit" className="boton boton--principal" disabled={enviando}>
+          <button type="submit" className="boton boton--principal" disabled={enviando || subiendo}>
             {enviando ? "Guardando…" : esNuevo ? "Crear producto" : "Guardar cambios"}
           </button>
           {!esNuevo && inicial.activo && (

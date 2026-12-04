@@ -1,3 +1,5 @@
+import { tamanoFoto } from "../utilidades/fotos.js";
+
 // Todo lo que la página le pide al servidor (back/) pasa por acá.
 // El servidor es el que decide precios, stock y permisos: el navegador solo muestra y pide.
 
@@ -37,18 +39,8 @@ export async function pedirApi(ruta, { metodo = "GET", datos } = {}) {
 const plural = { anillo: "anillos", collar: "collares", pulsera: "pulseras", aro: "aros" };
 const conMayuscula = { oro: "Oro", plata: "Plata" };
 
-// Versión chica de la foto para miniaturas (si es de Unsplash se pide más chica; si no, la misma)
-export function miniatura(url) {
-  try {
-    const direccion = new URL(url);
-    if (direccion.hostname !== "images.unsplash.com") return url;
-    direccion.searchParams.set("w", "160");
-    direccion.searchParams.set("h", "160");
-    return direccion.toString();
-  } catch {
-    return url;
-  }
-}
+// Versión chica de la foto para miniaturas (Cloudinary o Unsplash la mandan más chica; si no, la misma)
+export const miniatura = (url) => tamanoFoto(url, 160);
 
 // Pasa un producto del formato del servidor al que usan los componentes de la tienda
 export function adaptarProducto(p) {
@@ -63,7 +55,7 @@ export function adaptarProducto(p) {
     fecha: p.creado,
     descripcion: p.descripcion,
     fotos: p.fotos?.length
-      ? p.fotos.map((f) => ({ src: f.url, alt: f.alt || p.nombre, miniatura: miniatura(f.url) }))
+      ? p.fotos.map((f) => ({ src: tamanoFoto(f.url, 800), alt: f.alt || p.nombre, miniatura: miniatura(f.url) }))
       : [{ src: "/sin-foto.svg", alt: `${p.nombre}: todavía sin foto`, miniatura: "/sin-foto.svg" }],
   };
 }
