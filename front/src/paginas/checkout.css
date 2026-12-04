@@ -33,8 +33,55 @@
   gap: var(--esp-3);
 }
 
-.pagos__boton {
+/* .pagos delante para ganarle a los estilos generales de .boton */
+.pagos .pagos__boton {
   width: 100%;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--esp-3);
+}
+
+.pagos .pagos__detalle {
+  font-size: var(--texto-xs);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.pagos__demo {
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--dorado-oscuro);
+  font-size: var(--texto-s);
+}
+
+/* Datos de la transferencia, en la pantalla de pedido recibido */
+.transferencia {
+  display: grid;
+  gap: var(--esp-4);
+  justify-items: center;
+}
+
+.transferencia__datos {
+  display: grid;
+  gap: var(--esp-2);
+  padding: var(--esp-4) var(--esp-5);
+  background: var(--crema);
+  text-align: left;
+  width: min(100%, 360px);
+}
+
+.transferencia__datos div {
+  display: grid;
+  grid-template-columns: 7ch 1fr;
+  gap: var(--esp-3);
+}
+
+.transferencia__datos dt {
+  color: var(--gris-calido);
+}
+
+.transferencia__datos dd {
+  overflow-wrap: anywhere;
 }
 
 .pagos__aviso {

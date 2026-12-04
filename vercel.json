@@ -9,6 +9,7 @@
       "includeFiles": "back/node_modules/.prisma/client/**"
     }
   },
+  "crons": [{ "path": "/api/pagos/vencer", "schedule": "0 9 * * *" }],
   "rewrites": [
     { "source": "/api/:ruta*", "destination": "/api" },
     { "source": "/(.*)", "destination": "/index.html" }

@@ -17,6 +17,7 @@ import Producto from "./paginas/Producto.jsx";
 import Coleccion from "./paginas/Coleccion.jsx";
 import Colecciones from "./paginas/Colecciones.jsx";
 import Nosotros from "./paginas/Nosotros.jsx";
+import PagoResultado from "./paginas/PagoResultado.jsx";
 
 // La intro (y Three.js, que pesa bastante) se descarga solo si hay que mostrarla
 const Intro = lazy(() => import("./componentes/Intro.jsx"));
@@ -72,6 +73,7 @@ function Tienda({ esInicio }) {
                 <Route path="/colecciones" element={<Colecciones />} />
                 <Route path="/colecciones/:slug" element={<Coleccion />} />
                 <Route path="/nosotros" element={<Nosotros />} />
+                <Route path="/pago/resultado" element={<PagoResultado />} />
                 <Route path="*" element={<NoEncontrado />} />
               </Routes>
             </main>

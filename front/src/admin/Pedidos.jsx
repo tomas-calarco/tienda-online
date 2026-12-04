@@ -219,8 +219,17 @@ function TarjetaPedido({ pedido, alActualizar }) {
           </div>
           <div>
             <dt>Pago</dt>
-            <dd>{metodosPago[pedido.metodoPago] ?? "Sin dato"}</dd>
+            <dd>
+              {metodosPago[pedido.metodoPago] ?? "Sin dato"}
+              {pedido.mpPagoId && ` · pago n.º ${pedido.mpPagoId}`}
+            </dd>
           </div>
+          {pedido.estado === "pendiente" && pedido.venceEl && (
+            <div>
+              <dt>Vence</dt>
+              <dd>{formatearFecha(pedido.venceEl)} (si no se paga, se cancela solo)</dd>
+            </div>
+          )}
         </dl>
 
         <div>
