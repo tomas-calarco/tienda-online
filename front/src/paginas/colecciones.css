@@ -1,0 +1,100 @@
+/* ---------- /colecciones ---------- */
+.colecciones__intro {
+  max-width: 52ch;
+  margin-bottom: var(--esp-7);
+  font-size: var(--texto-l);
+  color: var(--gris-calido);
+}
+
+.colecciones {
+  display: grid;
+  gap: var(--esp-8);
+}
+
+/* Foto grande y texto al costado; una sí y una no, la foto va del otro lado */
+.coleccion-tarjeta {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--esp-7);
+  align-items: center;
+}
+
+.colecciones li:nth-child(even) .coleccion-tarjeta__foto {
+  order: 2;
+}
+
+.coleccion-tarjeta__foto,
+.coleccion-portada__foto {
+  aspect-ratio: 4 / 3;
+  background: var(--crema-profundo);
+  overflow: hidden;
+}
+
+.coleccion-tarjeta__foto img,
+.coleccion-portada__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coleccion-tarjeta__texto {
+  display: grid;
+  justify-items: start;
+  gap: var(--esp-3);
+  max-width: 40ch;
+}
+
+.coleccion-tarjeta__cantidad,
+.coleccion-portada__etiqueta {
+  color: var(--dorado-oscuro);
+}
+
+.coleccion-tarjeta__nombre {
+  font-size: var(--titulo-m);
+}
+
+/* ---------- /colecciones/:slug ---------- */
+.coleccion-portada {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--esp-7);
+  align-items: center;
+  margin-bottom: var(--esp-8);
+}
+
+.coleccion-portada__texto {
+  display: grid;
+  gap: var(--esp-3);
+  max-width: 44ch;
+}
+
+.coleccion-portada__nombre {
+  font-size: var(--titulo-l);
+}
+
+.coleccion-portada__bajada {
+  font-size: var(--texto-l);
+  color: var(--gris-calido);
+}
+
+.coleccion__subtitulo {
+  margin-bottom: var(--esp-5);
+  font-size: var(--titulo-s);
+}
+
+@media (max-width: 899px) {
+  .colecciones {
+    gap: var(--esp-7);
+  }
+
+  .coleccion-tarjeta,
+  .coleccion-portada {
+    grid-template-columns: 1fr;
+    gap: var(--esp-4);
+  }
+
+  /* En celular la foto siempre arriba */
+  .colecciones li:nth-child(even) .coleccion-tarjeta__foto {
+    order: 0;
+  }
+}

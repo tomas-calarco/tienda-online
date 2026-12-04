@@ -6,6 +6,7 @@ import TarjetaProducto from "../componentes/TarjetaProducto.jsx";
 import { useCarrito } from "../contexto/carrito-contexto.js";
 import EstadoCarga from "../componentes/EstadoCarga.jsx";
 import { useProductos } from "../contexto/productos-contexto.js";
+import { buscarColeccion } from "../datos/colecciones.js";
 import { formatearPrecio, tipos } from "../datos/productos.js";
 import { useTitulo } from "../utilidades/use-titulo.js";
 import NoEncontrado from "./NoEncontrado.jsx";
@@ -47,6 +48,7 @@ function FichaProducto({ producto }) {
   const disponible = producto.stock - cantidadDe(producto.id);
   const sinStock = producto.stock === 0;
   const tipo = tipos.find((t) => t.valor === producto.tipo);
+  const coleccion = buscarColeccion(producto.coleccion);
   const cantidadValida = Math.max(1, Math.min(cantidad, disponible));
 
   // Si al agregar se acabaron las unidades, el botón desaparece: llevamos el foco al link del carrito
@@ -97,6 +99,13 @@ function FichaProducto({ producto }) {
           <h1 className="ficha__nombre">{producto.nombre}</h1>
           <p className="ficha__precio">{formatearPrecio(producto.precio)}</p>
           <p className="ficha__descripcion">{producto.descripcion}</p>
+          {coleccion && (
+            <p>
+              <Link to={`/colecciones/${coleccion.slug}`} className="link">
+                Ver la colección {coleccion.nombre} →
+              </Link>
+            </p>
+          )}
 
           {sinStock ? (
             <p className="ficha__stock ficha__stock--sin">Sin stock por ahora.</p>

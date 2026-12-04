@@ -14,6 +14,7 @@ const camposPublicos = {
   stock: true,
   tipo: true,
   material: true,
+  coleccion: true,
   fotos: true,
   creado: true,
 };

@@ -47,6 +47,15 @@ enum MetodoPago {
   transferencia
 }
 
+// Colecciones de la tienda. Los nombres, textos y fotos de cada una están en front/src/datos/colecciones.js
+// (sumar una colección nueva = agregarla acá, correr una migración y completarla en ese archivo)
+enum Coleccion {
+  eslabones
+  esencial
+  brillo
+  ceremonia
+}
+
 model Producto {
   id          Int          @id @default(autoincrement())
   slug        String       @unique // lo que va en la dirección: /producto/collar-perlas
@@ -56,6 +65,7 @@ model Producto {
   stock       Int          @default(0)
   tipo        Tipo
   material    Material
+  coleccion   Coleccion? // opcional: un producto puede no estar en ninguna
   fotos       Json         @default("[]") // lista de { url, alt }: dirección de cada foto y su texto alternativo
   activo      Boolean      @default(true) // si es false, no se muestra en la tienda
   creado      DateTime     @default(now())
