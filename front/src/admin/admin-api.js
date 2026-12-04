@@ -1,4 +1,4 @@
-import { pedirApi } from "../datos/api.js";
+import { ErrorApi, pedirApi } from "../datos/api.js";
 
 // Pedidos al servidor que solo puede hacer el admin.
 // El servidor revisa la cookie de sesión en cada uno: si no hay sesión, responde 401 y no hace nada.
@@ -64,3 +64,36 @@ export const estadosPara = (pedido) =>
 
 export const formatearFecha = (fecha) =>
   new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" }).format(new Date(fecha));
+
+// ---------- Fotos (Cloudinary) ----------
+
+export const FOTOS_MAXIMO = 4;
+export const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
+export const TAMANO_MAXIMO_FOTO = 5 * 1024 * 1024; // 5 MB
+
+// Sube una foto a Cloudinary y devuelve su dirección.
+// 1) Le pedimos al servidor una firma (solo la da con sesión de admin; el secreto de Cloudinary nunca llega acá).
+// 2) Con esa firma, el navegador sube la foto directo a Cloudinary, a la carpeta y con los formatos que fijó el servidor.
+export async function subirFoto(archivo) {
+  const { url, apiKey, firma, parametros } = await pedirApi("/admin/fotos/firma", { metodo: "POST", datos: {} });
+  if (new URL(url).hostname !== "api.cloudinary.com") throw new ErrorApi("La dirección de subida no es de Cloudinary.", 0);
+
+  const formulario = new FormData();
+  formulario.append("file", archivo);
+  formulario.append("api_key", apiKey);
+  formulario.append("signature", firma);
+  for (const [clave, valor] of Object.entries(parametros)) formulario.append(clave, valor);
+
+  let respuesta;
+  try {
+    respuesta = await fetch(url, { method: "POST", body: formulario });
+  } catch {
+    throw new ErrorApi("No pudimos subir la foto. Revisá tu conexión y probá de nuevo.", 0);
+  }
+  const cuerpo = await respuesta.json().catch(() => null);
+  if (!respuesta.ok || !cuerpo?.secure_url) {
+    const motivo = cuerpo?.error?.message ? ` (${cuerpo.error.message})` : "";
+    throw new ErrorApi(`Cloudinary no aceptó la foto${motivo}. Probá con otra en JPG, PNG o WEBP.`, respuesta.status);
+  }
+  return cuerpo.secure_url;
+}

@@ -104,6 +104,28 @@ Opcional, solo para Vercel (en tu compu Mercado Pago no puede avisar, porque loc
 
 Si falta `MP_ACCESS_TOKEN`, la tienda anda igual: al elegir Mercado Pago, avisa que no está disponible y ofrece transferencia.
 
+## Fotos de productos (Cloudinary)
+
+En el panel, al editar un producto, **Subir foto** sube una foto desde la compu o el celular (JPG, PNG o WEBP, hasta 5 MB, máximo 4 por producto) a [Cloudinary](https://cloudinary.com) (plan gratis). También se puede agregar una foto por dirección (link) de images.unsplash.com, como las de prueba.
+
+Cómo es seguro:
+- El navegador sube la foto directo a Cloudinary, pero solo con una **firma** que arma el servidor (y solo para el admin con sesión). La firma fija la carpeta (`tomy-glow/productos`), los formatos y que se guarde achicada a 2000 px como mucho. El secreto de Cloudinary nunca llega al navegador.
+- Al guardar el producto, el servidor solo acepta fotos de tu cuenta de Cloudinary (en esa carpeta) o de images.unsplash.com.
+- En la tienda, cada foto se pide del tamaño justo y en el mejor formato para cada navegador (`f_auto,q_auto`), así carga rápido.
+
+Si quitás una foto de un producto, queda guardada en Cloudinary (no se borra sola): si querés liberar espacio, borrala desde **Media Library**.
+
+### Configurar Cloudinary (una sola vez)
+
+1. Creá una cuenta gratis en https://cloudinary.com (alcanza con el plan Free).
+2. En el panel de Cloudinary andá a **Settings > API Keys** (o mirá el **Dashboard**). Vas a ver tres datos:
+   - **Cloud name** → `CLOUDINARY_CLOUD_NAME`
+   - **API Key** → `CLOUDINARY_API_KEY`
+   - **API Secret** → `CLOUDINARY_API_SECRET` (es secreto: no lo pegues en el código ni en el chat)
+3. Cargalos en tu `back/.env` y reiniciá la API (`npm.cmd run dev`). En Vercel: **Settings > Environment Variables** y después **Redeploy**.
+
+Si faltan, la tienda anda igual: en el panel, "Subir foto" avisa que no está configurado y se pueden seguir pegando direcciones.
+
 ## Rutas de la API
 
 Públicas:
@@ -117,6 +139,7 @@ Públicas:
 Admin (necesitan haber iniciado sesión):
 - `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/yo`
 - `GET/POST /api/admin/productos`, `PUT/DELETE /api/admin/productos/:id` (borrar = ocultar de la tienda)
+- `POST /api/admin/fotos/firma`: firma para subir una foto a Cloudinary (carpeta, formatos y tamaño fijos).
 - `PATCH /api/admin/productos/:id`: cambio rápido de `precio`, `stock` y/o `activo` (visible en la tienda)
 - `GET /api/admin/pedidos` (filtros: `numero`, `q` = nombre o email del cliente, `estado`), `GET /api/admin/pedidos/:id`, `PATCH /api/admin/pedidos/:id` (cambiar estado; `enviado` solo para pedidos con envío y `listo_para_retirar` solo para los que se retiran; un pedido `entregado` no se puede cancelar)
 

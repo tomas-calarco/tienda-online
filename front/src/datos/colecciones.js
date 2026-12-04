@@ -1,3 +1,5 @@
+import { tamanoFoto } from "../utilidades/fotos.js";
+
 // Colecciones de la tienda. Qué joya va en cada una se elige en el panel de admin (se guarda en la base).
 // PLACEHOLDER: los nombres, las bajadas y los textos son provisorios.
 // Para sumar una colección nueva hay que agregarla también en back/prisma/schema.prisma (enum Coleccion).
@@ -39,16 +41,5 @@ export const colecciones = [
 
 export const buscarColeccion = (slug) => colecciones.find((c) => c.slug === slug);
 
-// Pide a Unsplash la foto del tamaño justo (las de otros sitios quedan igual)
-export function fotoGrande(url, ancho = 1600, alto = 900) {
-  try {
-    const direccion = new URL(url, window.location.origin);
-    if (direccion.hostname !== "images.unsplash.com") return url;
-    direccion.searchParams.set("w", String(ancho));
-    direccion.searchParams.set("h", String(alto));
-    direccion.searchParams.set("fit", "crop");
-    return direccion.toString();
-  } catch {
-    return url;
-  }
-}
+// Pide la foto del tamaño justo (Cloudinary o Unsplash; las de otros sitios quedan igual)
+export const fotoGrande = (url, ancho = 1600, alto = 900) => tamanoFoto(url, ancho, alto);

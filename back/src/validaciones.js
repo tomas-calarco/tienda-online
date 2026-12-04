@@ -49,7 +49,30 @@ export const esquemaLogin = z.object({
   password: z.string().min(1).max(200),
 });
 
-const url = z.string().trim().url("Tiene que ser una dirección (URL) válida.").max(500).startsWith("https://", "La foto tiene que empezar con https://");
+// Las fotos pueden ser de Unsplash (las de prueba) o subidas a la cuenta de Cloudinary de la tienda, en su carpeta.
+// Así nadie puede guardar en un producto una imagen de cualquier otro sitio.
+export const CARPETA_FOTOS = "tomy-glow/productos";
+export function esFotoPermitida(direccion, nube = process.env.CLOUDINARY_CLOUD_NAME) {
+  let u;
+  try {
+    u = new URL(direccion);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" || u.username || u.password || u.port) return false;
+  if (u.hostname === "images.unsplash.com") return true;
+  if (u.hostname === "res.cloudinary.com" && nube) {
+    const ruta = new RegExp(`^/${nube.replace(/[^a-z0-9_-]/gi, "")}/image/upload/(v\\d+/)?${CARPETA_FOTOS}/[A-Za-z0-9_-]+\\.(jpg|jpeg|png|webp)$`);
+    return ruta.test(u.pathname) && !u.search;
+  }
+  return false;
+}
+
+const url = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((direccion) => esFotoPermitida(direccion), "La foto tiene que estar subida desde el panel (Cloudinary) o ser de images.unsplash.com.");
 
 export const colecciones = ["eslabones", "esencial", "brillo", "ceremonia"];
 
@@ -77,7 +100,7 @@ export const esquemaProducto = z.object({
         alt: texto(3, 200, "Describí la foto en pocas palabras (texto alternativo)."),
       }),
     )
-    .max(10, "Hasta 10 fotos por producto.")
+    .max(4, "Hasta 4 fotos por producto.")
     .default([]),
   activo: z.boolean().default(true),
 });

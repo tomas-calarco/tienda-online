@@ -31,6 +31,16 @@ if (!claveBrevo || !remitente) {
 const tokenMp = process.env.MP_ACCESS_TOKEN || "";
 if (!tokenMp) console.warn("Mercado Pago desactivado: falta MP_ACCESS_TOKEN (ver README).");
 
+// Cloudinary (fotos de productos). Opcional: si falta algo, el panel solo acepta fotos por dirección (link).
+const cloudinary = {
+  nube: process.env.CLOUDINARY_CLOUD_NAME || "",
+  clave: process.env.CLOUDINARY_API_KEY || "",
+  secreto: process.env.CLOUDINARY_API_SECRET || "",
+};
+if (!cloudinary.nube || !cloudinary.clave || !cloudinary.secreto) {
+  console.warn("Subida de fotos desactivada: faltan las variables de Cloudinary (ver README).");
+}
+
 export const config = {
   puerto: Number(process.env.PORT) || 3000,
   urlFront: obligatoria("FRONT_URL"),
@@ -47,6 +57,7 @@ export const config = {
     // Clave para comprobar que los avisos (webhooks) los manda Mercado Pago. Opcional: igual cada pago se consulta a Mercado Pago antes de creerle.
     secretoWebhook: process.env.MP_WEBHOOK_SECRET || "",
   },
+  cloudinary: { ...cloudinary, activo: Boolean(cloudinary.nube && cloudinary.clave && cloudinary.secreto) },
   // Clave del cron diario de Vercel que cancela los pedidos vencidos (sin clave, esa ruta no hace nada)
   secretoCron: process.env.CRON_SECRET || "",
   // En Vercel siempre es producción (Vercel define la variable VERCEL): cookie solo por HTTPS y trust proxy

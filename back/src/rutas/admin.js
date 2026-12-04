@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import bcrypt from "bcrypt";
 import { Router } from "express";
+import { config } from "../config.js";
 import { db } from "../db.js";
 import { avisarCambioDeEstado } from "../mails/avisos.js";
 import { ErrorConEstado } from "../middlewares/errores.js";
@@ -7,7 +9,7 @@ import { vencerSiToca } from "../pagos/pedidos-pagos.js";
 import { requiereAdmin } from "../middlewares/requiere-admin.js";
 import { estaBloqueado, limpiarIntentos, sumarIntento } from "../seguridad/limite-intentos.js";
 import { crearToken, NOMBRE_COOKIE, opcionesCookie } from "../seguridad/sesion.js";
-import { esquemaCambioRapido, esquemaEstadoPedido, esquemaFiltrosPedidos, esquemaId, esquemaLogin, esquemaProducto } from "../validaciones.js";
+import { esquemaCambioRapido, esquemaEstadoPedido, esquemaFiltrosPedidos, esquemaId, esquemaLogin, esquemaProducto, CARPETA_FOTOS } from "../validaciones.js";
 
 export const rutasAdmin = Router();
 
@@ -187,4 +189,28 @@ rutasAdmin.patch("/pedidos/:id", async (req, res) => {
 
   const mail = await avisarCambioDeEstado(pedido, anterior); // "enviado", "error", "desactivado" o null
   res.json({ ...pedido, mail });
+});
+
+// ---------- Fotos (Cloudinary) ----------
+
+// POST /api/admin/fotos/firma: firma una subida de foto a Cloudinary.
+// El navegador sube la foto directo a Cloudinary (así no pasa por nuestro servidor), pero solo con esta firma,
+// que arma el servidor con el secreto de Cloudinary (el navegador nunca lo ve) y que fija la carpeta,
+// los formatos permitidos y el tamaño máximo guardado. La firma vence a la hora.
+rutasAdmin.post("/fotos/firma", (_req, res) => {
+  const { activo, nube, clave, secreto } = config.cloudinary;
+  if (!activo) throw new ErrorConEstado(503, "La subida de fotos no está configurada. Por ahora podés pegar la dirección de la foto.");
+  const parametros = {
+    allowed_formats: "jpg,png,webp",
+    folder: CARPETA_FOTOS,
+    timestamp: String(Math.floor(Date.now() / 1000)),
+    transformation: "c_limit,w_2000,h_2000", // si la foto es enorme, Cloudinary la guarda achicada a 2000 px como mucho
+  };
+  // Firma de Cloudinary: los parámetros ordenados "clave=valor&..." + el secreto, en SHA-1
+  const texto = Object.keys(parametros)
+    .sort()
+    .map((k) => `${k}=${parametros[k]}`)
+    .join("&");
+  const firma = createHash("sha1").update(texto + secreto).digest("hex");
+  res.json({ url: `https://api.cloudinary.com/v1_1/${nube}/image/upload`, apiKey: clave, firma, parametros });
 });
