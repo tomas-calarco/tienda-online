@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { db } from "../db.js";
+import { avisarPedidoNuevo } from "../mails/avisos.js";
 import { ErrorConEstado } from "../middlewares/errores.js";
 import { esquemaPedido } from "../validaciones.js";
 
@@ -8,6 +9,7 @@ export const rutasPedidos = Router();
 // POST /api/pedidos: crea un pedido "pendiente".
 // El precio y el total los calcula el servidor con los datos de la base, y el stock se descuenta
 // en una transacción: o se guarda todo, o no se guarda nada.
+// Después se manda la confirmación al cliente y el aviso a la tienda.
 rutasPedidos.post("/", async (req, res) => {
   const datos = esquemaPedido.parse(req.body);
 
@@ -46,13 +48,16 @@ rutasPedidos.post("/", async (req, res) => {
         nombre: datos.nombre,
         email: datos.email,
         telefono: datos.telefono,
+        entrega: datos.entrega,
         direccion: datos.direccion,
+        metodoPago: datos.metodoPago,
         total,
         items: { create: items },
       },
-      select: { id: true, total: true, estado: true },
+      include: { items: true },
     });
   });
 
-  res.status(201).json(pedido);
+  await avisarPedidoNuevo(pedido); // nunca tira error: si falla un mail, el pedido igual queda hecho
+  res.status(201).json({ id: pedido.id, total: pedido.total, estado: pedido.estado, entrega: pedido.entrega });
 });

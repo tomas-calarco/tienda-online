@@ -7,30 +7,41 @@ z.config(z.locales.es());
 
 const texto = (min, max, mensaje) => z.string().trim().min(min, mensaje).max(max, `Máximo ${max} caracteres.`);
 
-export const esquemaPedido = z.object({
-  nombre: texto(3, 120, "Escribí tu nombre y apellido."),
-  email: z.string().trim().toLowerCase().max(200).email("Escribí un email válido."),
-  telefono: z
-    .string()
-    .trim()
-    .max(30)
-    .regex(/^[\d\s()+-]+$/, "Escribí un teléfono válido, solo con números.")
-    .refine((t) => {
-      const digitos = t.replace(/\D/g, "").length;
-      return digitos >= 8 && digitos <= 15;
-    }, "Escribí un teléfono válido, solo con números."),
-  direccion: texto(6, 300, "Escribí la dirección completa para el envío."),
-  // Del carrito solo tomamos qué producto y cuántos: el precio lo pone el servidor
-  items: z
-    .array(
-      z.object({
-        slug: z.string().trim().min(1).max(120),
-        cantidad: z.number().int().min(1).max(20),
-      }),
-    )
-    .min(1, "El carrito está vacío.")
-    .max(30, "Demasiados productos en un solo pedido."),
-});
+export const esquemaPedido = z
+  .object({
+    nombre: texto(3, 120, "Escribí tu nombre y apellido."),
+    email: z.string().trim().toLowerCase().max(200).email("Escribí un email válido."),
+    telefono: z
+      .string()
+      .trim()
+      .max(30)
+      .regex(/^[\d\s()+-]+$/, "Escribí un teléfono válido, solo con números.")
+      .refine((t) => {
+        const digitos = t.replace(/\D/g, "").length;
+        return digitos >= 8 && digitos <= 15;
+      }, "Escribí un teléfono válido, solo con números."),
+    entrega: z.enum(["envio", "retiro"], "Elegí si te lo enviamos o lo retirás."),
+    // La dirección solo hace falta para el envío (se revisa más abajo)
+    direccion: z.string().trim().max(300, "Máximo 300 caracteres.").default(""),
+    metodoPago: z.enum(["mercadopago", "tarjeta", "transferencia"], "Elegí cómo vas a pagar."),
+    // Del carrito solo tomamos qué producto y cuántos: el precio lo pone el servidor
+    items: z
+      .array(
+        z.object({
+          slug: z.string().trim().min(1).max(120),
+          cantidad: z.number().int().min(1).max(20),
+        }),
+      )
+      .min(1, "El carrito está vacío.")
+      .max(30, "Demasiados productos en un solo pedido."),
+  })
+  .superRefine((d, ctx) => {
+    if (d.entrega === "envio" && d.direccion.length < 6) {
+      ctx.addIssue({ code: "custom", path: ["direccion"], message: "Escribí la dirección completa para el envío." });
+    }
+  })
+  // Si lo retira, no guardamos una dirección que no se va a usar
+  .transform((d) => (d.entrega === "retiro" ? { ...d, direccion: "" } : d));
 
 export const esquemaLogin = z.object({
   email: z.string().trim().toLowerCase().max(200).email(),
@@ -76,8 +87,10 @@ export const esquemaCambioRapido = z
   .strict()
   .refine((d) => d.precio !== undefined || d.stock !== undefined || d.activo !== undefined, "No hay nada para cambiar.");
 
+const estadosPedido = ["pendiente", "pagado", "enviado", "listo_para_retirar", "entregado", "cancelado"];
+
 export const esquemaEstadoPedido = z.object({
-  estado: z.enum(["pendiente", "pagado", "enviado", "entregado", "cancelado"]),
+  estado: z.enum(estadosPedido),
 });
 
 export const esquemaId = z.coerce.number().int().positive();
@@ -85,7 +98,7 @@ export const esquemaId = z.coerce.number().int().positive();
 // Filtros de la lista de pedidos del admin (vienen en la dirección). Los vacíos se ignoran.
 const vacioAUndefined = (v) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 export const esquemaFiltrosPedidos = z.object({
-  estado: z.preprocess(vacioAUndefined, z.enum(["pendiente", "pagado", "enviado", "entregado", "cancelado"]).optional()),
+  estado: z.preprocess(vacioAUndefined, z.enum(estadosPedido).optional()),
   numero: z.preprocess(
     vacioAUndefined,
     z.coerce.number("El número de pedido va solo con números.").int("El número de pedido va solo con números.").positive("El número de pedido va solo con números.").max(2_147_483_647).optional(),

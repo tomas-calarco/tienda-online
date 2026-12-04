@@ -5,6 +5,7 @@ import { useCarrito } from "../contexto/carrito-contexto.js";
 import { useProductos } from "../contexto/productos-contexto.js";
 import { crearPedido } from "../datos/api.js";
 import { formatearPrecio } from "../datos/productos.js";
+import { retiro } from "../datos/tienda.js";
 import { armarResumen } from "../utilidades/resumen-carrito.js";
 import { useTitulo } from "../utilidades/use-titulo.js";
 import "./carrito.css";
@@ -21,7 +22,7 @@ const campos = [
 ];
 
 const metodosDePago = [
-  { valor: "mercado-pago", texto: "Mercado Pago" },
+  { valor: "mercadopago", texto: "Mercado Pago" },
   { valor: "tarjeta", texto: "Tarjeta de crédito o débito" },
   { valor: "transferencia", texto: "Transferencia bancaria" },
 ];
@@ -33,7 +34,7 @@ function validar(datos) {
   const digitos = datos.telefono.replace(/\D/g, "");
   if (!/^[\d\s()+-]*$/.test(datos.telefono) || digitos.length < 8 || digitos.length > 15)
     errores.telefono = "Escribí un teléfono válido, solo con números.";
-  if (datos.direccion.trim().length < 6) errores.direccion = "Escribí la dirección completa para el envío.";
+  if (datos.entrega === "envio" && datos.direccion.trim().length < 6) errores.direccion = "Escribí la dirección completa para el envío.";
   return errores;
 }
 
@@ -42,7 +43,7 @@ export default function Checkout() {
   const { items, vaciar } = useCarrito();
   const { estado, buscarProducto, recargar } = useProductos();
   const { lineas, subtotal } = armarResumen(items, buscarProducto);
-  const [datos, setDatos] = useState({ nombre: "", email: "", telefono: "", direccion: "" });
+  const [datos, setDatos] = useState({ nombre: "", email: "", telefono: "", entrega: "envio", direccion: "" });
   const [tocados, setTocados] = useState({});
   const [erroresServidor, setErroresServidor] = useState({});
   const [aviso, setAviso] = useState("");
@@ -52,10 +53,12 @@ export default function Checkout() {
 
   const errores = { ...erroresServidor, ...validar(datos) };
   const errorVisible = (campo) => (tocados[campo] ? errores[campo] : undefined);
+  // La dirección solo se pide si es con envío
+  const camposVisibles = campos.filter((c) => c.nombre !== "direccion" || datos.entrega === "envio");
 
   async function pagar(metodo) {
     setTocados({ nombre: true, email: true, telefono: true, direccion: true });
-    const primero = campos.find((c) => errores[c.nombre]);
+    const primero = camposVisibles.find((c) => errores[c.nombre]);
     if (primero) {
       setAviso("");
       formulario.current?.querySelector(`#${primero.nombre}`)?.focus();
@@ -65,7 +68,7 @@ export default function Checkout() {
     setEnviando(true);
     setAviso("");
     try {
-      const pedido = await crearPedido({ datos, lineas });
+      const pedido = await crearPedido({ datos: { ...datos, metodoPago: metodo.valor }, lineas });
       setConfirmado({ ...pedido, metodo: metodo.texto, email: datos.email.trim() });
       vaciar();
       recargar(); // el stock cambió: traemos los productos de nuevo
@@ -78,6 +81,42 @@ export default function Checkout() {
     } finally {
       setEnviando(false);
     }
+  }
+
+  // Dibuja un campo del formulario con su ayuda y su error
+  function dibujarCampo(c) {
+    const error = errorVisible(c.nombre);
+    const descripcion = [c.ayuda && `${c.nombre}-ayuda`, error && `${c.nombre}-error`].filter(Boolean).join(" ");
+    return (
+      <div className="campo" key={c.nombre}>
+        <label htmlFor={c.nombre}>{c.etiqueta}</label>
+        <input
+          id={c.nombre}
+          name={c.nombre}
+          type={c.tipo}
+          autoComplete={c.autocompletar}
+          value={datos[c.nombre]}
+          onChange={(e) => {
+            setDatos({ ...datos, [c.nombre]: e.target.value });
+            if (erroresServidor[c.nombre]) setErroresServidor({ ...erroresServidor, [c.nombre]: undefined });
+          }}
+          onBlur={() => setTocados({ ...tocados, [c.nombre]: true })}
+          aria-invalid={error ? "true" : undefined}
+          aria-describedby={descripcion || undefined}
+          required
+        />
+        {c.ayuda && (
+          <p id={`${c.nombre}-ayuda`} className="campo__ayuda">
+            {c.ayuda}
+          </p>
+        )}
+        {error && (
+          <p id={`${c.nombre}-error`} className="campo__error">
+            {error}
+          </p>
+        )}
+      </div>
+    );
   }
 
   if (confirmado) return <Confirmacion pedido={confirmado} />;
@@ -113,46 +152,42 @@ export default function Checkout() {
         <form ref={formulario} className="checkout__formulario" noValidate onSubmit={(e) => e.preventDefault()}>
           <fieldset className="checkout__bloque" disabled={enviando}>
             <legend className="checkout__subtitulo">Tus datos</legend>
-            {campos.map((c) => {
-              const error = errorVisible(c.nombre);
-              const descripcion = [c.ayuda && `${c.nombre}-ayuda`, error && `${c.nombre}-error`].filter(Boolean).join(" ");
-              return (
-                <div className="campo" key={c.nombre}>
-                  <label htmlFor={c.nombre}>{c.etiqueta}</label>
-                  <input
-                    id={c.nombre}
-                    name={c.nombre}
-                    type={c.tipo}
-                    autoComplete={c.autocompletar}
-                    value={datos[c.nombre]}
-                    onChange={(e) => {
-                      setDatos({ ...datos, [c.nombre]: e.target.value });
-                      if (erroresServidor[c.nombre]) setErroresServidor({ ...erroresServidor, [c.nombre]: undefined });
-                    }}
-                    onBlur={() => setTocados({ ...tocados, [c.nombre]: true })}
-                    aria-invalid={error ? "true" : undefined}
-                    aria-describedby={descripcion || undefined}
-                    required
-                  />
-                  {c.ayuda && (
-                    <p id={`${c.nombre}-ayuda`} className="campo__ayuda">
-                      {c.ayuda}
-                    </p>
-                  )}
-                  {error && (
-                    <p id={`${c.nombre}-error`} className="campo__error">
-                      {error}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+            {campos.filter((c) => c.nombre !== "direccion").map(dibujarCampo)}
+          </fieldset>
+
+          <fieldset className="checkout__bloque" disabled={enviando}>
+            <legend className="checkout__subtitulo">¿Cómo lo recibís?</legend>
+            <label className="opcion">
+              <input
+                type="radio"
+                name="entrega"
+                value="envio"
+                checked={datos.entrega === "envio"}
+                onChange={() => setDatos({ ...datos, entrega: "envio" })}
+              />
+              Envío a domicilio <span className="campo__ayuda">(gratis)</span>
+            </label>
+            <label className="opcion">
+              <input
+                type="radio"
+                name="entrega"
+                value="retiro"
+                checked={datos.entrega === "retiro"}
+                onChange={() => setDatos({ ...datos, entrega: "retiro" })}
+                aria-describedby="retiro-detalle"
+              />
+              Retiro en el local
+            </label>
+            <p id="retiro-detalle" className="campo__ayuda">
+              Retiro: {retiro.direccion} · {retiro.horario}
+            </p>
+            {datos.entrega === "envio" && dibujarCampo(campos.find((c) => c.nombre === "direccion"))}
           </fieldset>
 
           <fieldset className="checkout__bloque" disabled={enviando}>
             <legend className="checkout__subtitulo">Pago</legend>
             <p className="campo__ayuda">
-              Al elegir cómo pagar, reservamos tu pedido y te escribimos por email para coordinar el pago y el envío.
+              Al elegir cómo pagar, reservamos tu pedido y te escribimos por email para coordinar el pago.
             </p>
             <div className="pagos">
               {metodosDePago.map((m) => (
@@ -187,8 +222,8 @@ export default function Checkout() {
               <dd>{formatearPrecio(subtotal)}</dd>
             </div>
             <div>
-              <dt>Envío</dt>
-              <dd>A calcular</dd>
+              <dt>{datos.entrega === "envio" ? "Envío" : "Retiro"}</dt>
+              <dd>Gratis</dd>
             </div>
             <div className="resumen__total">
               <dt>Total</dt>
@@ -220,11 +255,11 @@ function Confirmacion({ pedido }) {
           ¡Gracias! Recibimos tu pedido
         </h1>
         <p>
-          Total: <strong>{formatearPrecio(pedido.total)}</strong> (sin el envío).
+          Total: <strong>{formatearPrecio(pedido.total)}</strong>.
         </p>
         <p>
-          Los pagos con {pedido.metodo} se habilitan pronto. Te vamos a escribir a <strong>{pedido.email}</strong> para
-          coordinar el pago y el envío.
+          Te mandamos el detalle a <strong>{pedido.email}</strong>. Los pagos con {pedido.metodo} se habilitan pronto: te
+          vamos a escribir para coordinar el pago.
         </p>
         <Link to="/catalogo" className="boton boton--principal">
           Seguir mirando

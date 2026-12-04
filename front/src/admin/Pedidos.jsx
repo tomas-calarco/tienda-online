@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { formatearPrecio } from "../datos/productos.js";
 import { useTitulo } from "../utilidades/use-titulo.js";
-import { cambiarEstadoPedido, estadosPedido, formatearFecha, traerPedidos } from "./admin-api.js";
+import { cambiarEstadoPedido, estadosPara, estadosPedido, formatearFecha, metodosPago, textoEstado, traerPedidos } from "./admin-api.js";
 import { useSesionAdmin } from "./sesion-admin.js";
 
-const textoEstado = (valor) => estadosPedido.find((e) => e.valor === valor)?.texto ?? valor;
+// Qué pasó con el mail al cliente después de cambiar el estado
+const textoMail = {
+  enviado: " Le mandamos un mail al cliente.",
+  error: " No se pudo mandar el mail al cliente: escribile vos.",
+  desactivado: " (Los mails no están configurados: no se le avisó al cliente.)",
+};
 
 const sinFiltros = { numero: "", q: "", estado: "" };
 
@@ -161,13 +166,16 @@ function TarjetaPedido({ pedido, alActualizar }) {
   async function guardar(e) {
     e.preventDefault();
     if (estado === pedido.estado) return;
-    if (estado === "cancelado" && !window.confirm(`¿Cancelar el pedido n.º ${pedido.id}? Las unidades vuelven al stock.`)) return;
+    if (estado === "cancelado" && !window.confirm(`¿Cancelar el pedido n.º ${pedido.id}? Las unidades vuelven al stock y le avisamos al cliente por mail.`)) return;
     setGuardando(true);
     setMensaje({ tipo: "", texto: "" });
     try {
       const actualizado = await cambiarEstadoPedido(pedido.id, estado);
       alActualizar(actualizado);
-      setMensaje({ tipo: "exito", texto: `Estado cambiado a «${textoEstado(actualizado.estado)}».` });
+      setMensaje({
+        tipo: actualizado.mail === "error" ? "error" : "exito",
+        texto: `Estado cambiado a «${textoEstado(actualizado.estado)}».${textoMail[actualizado.mail] ?? ""}`,
+      });
     } catch (err) {
       revisarSesion(err);
       setEstado(pedido.estado);
@@ -206,8 +214,12 @@ function TarjetaPedido({ pedido, alActualizar }) {
             <dd>{pedido.telefono}</dd>
           </div>
           <div>
-            <dt>Envío a</dt>
-            <dd>{pedido.direccion}</dd>
+            <dt>Entrega</dt>
+            <dd>{pedido.entrega === "retiro" ? "Retira en el local" : `Envío a ${pedido.direccion}`}</dd>
+          </div>
+          <div>
+            <dt>Pago</dt>
+            <dd>{metodosPago[pedido.metodoPago] ?? "Sin dato"}</dd>
           </div>
         </dl>
 
@@ -232,7 +244,7 @@ function TarjetaPedido({ pedido, alActualizar }) {
         <div className="campo campo--en-linea">
           <label htmlFor={idSelect}>Estado</label>
           <select id={idSelect} value={estado} onChange={(e) => setEstado(e.target.value)} disabled={guardando}>
-            {estadosPedido.map((e) => (
+            {estadosPara(pedido).map((e) => (
               <option key={e.valor} value={e.valor}>
                 {e.texto}
               </option>
