@@ -42,6 +42,7 @@ export const materialesAdmin = [
 export const estadosPedido = [
   { valor: "pendiente", texto: "Pendiente de pago" },
   { valor: "pagado", texto: "Pagado" },
+  { valor: "en_preparacion", texto: "En preparación" },
   { valor: "enviado", texto: "Enviado" },
   { valor: "listo_para_retirar", texto: "Listo para retirar" },
   { valor: "entregado", texto: "Entregado" },

@@ -6,6 +6,7 @@ import { useProductos } from "../contexto/productos-contexto.js";
 import { crearPedido } from "../datos/api.js";
 import { formatearPrecio } from "../datos/productos.js";
 import { retiro } from "../datos/tienda.js";
+import { esUrlDeMercadoPago, guardarPagoPendiente } from "../utilidades/pago-pendiente.js";
 import { armarResumen } from "../utilidades/resumen-carrito.js";
 import { useTitulo } from "../utilidades/use-titulo.js";
 import "./carrito.css";
@@ -22,10 +23,12 @@ const campos = [
 ];
 
 const metodosDePago = [
-  { valor: "mercadopago", texto: "Mercado Pago" },
-  { valor: "tarjeta", texto: "Tarjeta de crédito o débito" },
-  { valor: "transferencia", texto: "Transferencia bancaria" },
+  { valor: "mercadopago", texto: "Pagar con Mercado Pago", detalle: "Tarjeta de crédito, débito o dinero en cuenta" },
+  { valor: "transferencia", texto: "Pagar con transferencia", detalle: "Te mandamos los datos bancarios por mail" },
 ];
+
+const formatearHora = (fecha) =>
+  new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short", hourCycle: "h23" }).format(new Date(fecha));
 
 function validar(datos) {
   const errores = {};
@@ -48,6 +51,7 @@ export default function Checkout() {
   const [erroresServidor, setErroresServidor] = useState({});
   const [aviso, setAviso] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [yendoAPagar, setYendoAPagar] = useState(false);
   const [confirmado, setConfirmado] = useState(null);
   const formulario = useRef(null);
 
@@ -69,8 +73,16 @@ export default function Checkout() {
     setAviso("");
     try {
       const pedido = await crearPedido({ datos: { ...datos, metodoPago: metodo.valor }, lineas });
-      setConfirmado({ ...pedido, metodo: metodo.texto, email: datos.email.trim() });
+      if (pedido.urlPago && esUrlDeMercadoPago(pedido.urlPago)) {
+        // A pagar en Mercado Pago: al terminar, vuelve a /pago/resultado.
+        // El carrito NO se vacía todavía: si el pago se rechaza, el cliente vuelve y lo tiene igual para reintentar.
+        guardarPagoPendiente(pedido);
+        setYendoAPagar(true);
+        window.location.assign(pedido.urlPago);
+        return;
+      }
       vaciar();
+      setConfirmado({ ...pedido, email: datos.email.trim() });
       recargar(); // el stock cambió: traemos los productos de nuevo
     } catch (e) {
       // Errores de un campo puntual (por ejemplo el email): los mostramos debajo del campo
@@ -120,6 +132,17 @@ export default function Checkout() {
   }
 
   if (confirmado) return <Confirmacion pedido={confirmado} />;
+
+  if (yendoAPagar) {
+    return (
+      <div className="pagina contenedor">
+        <div className="vacio" role="status">
+          <h1 className="pagina__titulo">Te llevamos a Mercado Pago…</h1>
+          <p>Tu pedido ya está reservado. Si la página no cambia en unos segundos, revisá tu conexión.</p>
+        </div>
+      </div>
+    );
+  }
 
   if (estado !== "listo") {
     return (
@@ -186,13 +209,24 @@ export default function Checkout() {
 
           <fieldset className="checkout__bloque" disabled={enviando}>
             <legend className="checkout__subtitulo">Pago</legend>
+            <p className="pagos__demo">
+              <strong>Tienda de demostración:</strong> pagá con las tarjetas de prueba de Mercado Pago. No se cobra dinero real.
+            </p>
             <p className="campo__ayuda">
-              Al elegir cómo pagar, reservamos tu pedido y te escribimos por email para coordinar el pago.
+              Al elegir cómo pagar, reservamos tu pedido: 30 minutos con Mercado Pago y 48 horas con transferencia.
             </p>
             <div className="pagos">
               {metodosDePago.map((m) => (
-                <button key={m.valor} type="button" className="boton boton--secundario pagos__boton" onClick={() => pagar(m)}>
-                  Pagar con {m.texto}
+                <button
+                  key={m.valor}
+                  type="button"
+                  className="boton boton--secundario pagos__boton"
+                  onClick={() => pagar(m)}
+                >
+                  {m.texto}
+                  <span className="pagos__detalle">
+                    {m.detalle}
+                  </span>
                 </button>
               ))}
             </div>
@@ -257,14 +291,61 @@ function Confirmacion({ pedido }) {
         <p>
           Total: <strong>{formatearPrecio(pedido.total)}</strong>.
         </p>
-        <p>
-          Te mandamos el detalle a <strong>{pedido.email}</strong>. Los pagos con {pedido.metodo} se habilitan pronto: te
-          vamos a escribir para coordinar el pago.
-        </p>
+        {pedido.transferencia ? (
+          <DatosTransferencia pedido={pedido} />
+        ) : (
+          <p>
+            Te mandamos el detalle a <strong>{pedido.email}</strong>.
+          </p>
+        )}
         <Link to="/catalogo" className="boton boton--principal">
           Seguir mirando
         </Link>
       </div>
+    </div>
+  );
+}
+
+// Datos para pagar por transferencia (vienen del servidor; también se mandan por mail)
+function DatosTransferencia({ pedido }) {
+  const t = pedido.transferencia;
+  return (
+    <div className="transferencia">
+      <p>
+        Pagá por transferencia con estos datos. También te los mandamos a <strong>{pedido.email}</strong>.
+      </p>
+      <dl className="transferencia__datos">
+        <div>
+          <dt>Titular</dt>
+          <dd>{t.titular}</dd>
+        </div>
+        <div>
+          <dt>Banco</dt>
+          <dd>{t.banco}</dd>
+        </div>
+        <div>
+          <dt>CBU</dt>
+          <dd>{t.cbu}</dd>
+        </div>
+        <div>
+          <dt>Alias</dt>
+          <dd>{t.alias}</dd>
+        </div>
+        <div>
+          <dt>Monto</dt>
+          <dd>{formatearPrecio(pedido.total)}</dd>
+        </div>
+      </dl>
+      <p>
+        Enviá el comprobante por WhatsApp al <strong>{t.whatsapp}</strong> indicando tu número de pedido (
+        <strong>n.º {pedido.id}</strong>). Apenas lo recibamos, lo marcamos como pagado y te avisamos por mail.
+      </p>
+      {pedido.venceEl && (
+        <p className="campo__ayuda">
+          Tu pedido queda reservado hasta el {formatearHora(pedido.venceEl)} h. Si para entonces no recibimos el pago, se cancela
+          solo.
+        </p>
+      )}
     </div>
   );
 }

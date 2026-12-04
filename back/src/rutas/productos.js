@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { db } from "../db.js";
 import { ErrorConEstado } from "../middlewares/errores.js";
+import { vencerSiToca } from "../pagos/pedidos-pagos.js";
 import { esquemaFiltros } from "../validaciones.js";
 
 // Rutas públicas de la tienda: cualquiera puede ver los productos activos
@@ -28,6 +29,7 @@ const ordenes = {
 // GET /api/productos?tipo=anillo,aro&material=oro&min=0&max=100000&q=perlas&orden=precio-asc
 rutasProductos.get("/", async (req, res) => {
   const f = esquemaFiltros.parse(req.query);
+  await vencerSiToca(); // si hay pedidos sin pagar vencidos, su stock vuelve antes de mostrarlo
   const productos = await db.producto.findMany({
     where: {
       activo: true,

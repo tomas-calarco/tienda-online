@@ -72,21 +72,58 @@ const entregaTexto = (pedido) =>
 
 const pie = `\n\n${tienda.nombre} · Si tenés alguna duda, respondé este mail.`;
 
-// 1. Al cliente, apenas hace el pedido
-export function mailPedidoRecibido(pedido) {
+const hora = (fecha) =>
+  new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short", hourCycle: "h23", timeZone: "America/Argentina/Buenos_Aires" }).format(new Date(fecha)) + " h";
+
+// Cómo pagar, según el método elegido. Devuelve { html, texto, boton }
+function instruccionesDePago(pedido, urlPago) {
+  if (pedido.metodoPago === "transferencia") {
+    const t = tienda.transferencia;
+    const datos = [
+      ["Titular", t.titular],
+      ["Banco", t.banco],
+      ["CBU", t.cbu],
+      ["Alias", t.alias],
+      ["Monto", precio(pedido.total)],
+    ];
+    const comprobante = `Enviá el comprobante por WhatsApp al ${t.whatsapp} indicando tu número de pedido (n.º ${pedido.id}). Apenas lo recibamos, marcamos el pedido como pagado y te avisamos por mail.`;
+    const plazo = `Tu pedido queda reservado hasta el ${hora(pedido.venceEl)}. Si para entonces no recibimos el pago, se cancela solo.`;
+    return {
+      html:
+        `<p style="margin:0 0 12px;"><strong>Pagá por transferencia bancaria</strong> con estos datos:</p>` +
+        caja(datos.map(([k, v]) => `<strong>${k}:</strong> ${escapar(v)}`).join("<br>")) +
+        `<p style="margin:0 0 12px;">${escapar(comprobante)}</p><p style="margin:0;color:${c.gris};">${escapar(plazo)}</p>`,
+      texto: `Pagá por transferencia bancaria con estos datos:\n${datos.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${comprobante}\n${plazo}`,
+    };
+  }
+  if (pedido.metodoPago === "mercadopago") {
+    const aviso = pedido.venceEl
+      ? `Si todavía no completaste el pago, tenés tiempo hasta el ${hora(pedido.venceEl)}. Después, el pedido se cancela solo.`
+      : "Te avisamos por mail apenas se acredite el pago.";
+    return {
+      html: `<p style="margin:0;">Elegiste pagar con Mercado Pago. ${escapar(aviso)}</p>`,
+      texto: `Elegiste pagar con Mercado Pago. ${aviso}${urlPago ? `\nPagar: ${urlPago}` : ""}`,
+      boton: urlPago ? { texto: "Pagar con Mercado Pago", url: urlPago } : undefined,
+    };
+  }
   const metodo = textoMetodo[pedido.metodoPago];
-  const pago = metodo
-    ? `Elegiste pagar con ${metodo}. Te vamos a escribir para coordinar el pago; mientras tanto, tu pedido queda reservado.`
-    : "Te vamos a escribir para coordinar el pago; mientras tanto, tu pedido queda reservado.";
+  const texto = `${metodo ? `Elegiste pagar con ${metodo}. ` : ""}Te vamos a escribir para coordinar el pago; mientras tanto, tu pedido queda reservado.`;
+  return { html: `<p style="margin:0;">${escapar(texto)}</p>`, texto };
+}
+
+// 1. Al cliente, apenas hace el pedido (con los datos para pagar)
+export function mailPedidoRecibido(pedido, { urlPago } = {}) {
+  const pago = instruccionesDePago(pedido, urlPago);
   const titulo = `Recibimos tu pedido n.º ${pedido.id}`;
   return {
     asunto: `${titulo} · ${tienda.nombre}`,
     html: armar({
       titulo,
       intro: `¡Gracias, ${escapar(pedido.nombre)}! Este es el detalle de tu compra.`,
-      cuerpo: `${tablaItems(pedido)}${entregaHtml(pedido)}<p style="margin:0;">${escapar(pago)}</p>`,
+      cuerpo: `${tablaItems(pedido)}${entregaHtml(pedido)}${pago.html}`,
+      boton: pago.boton,
     }),
-    texto: `${titulo}\n\n¡Gracias, ${pedido.nombre}! Este es el detalle de tu compra.\n\n${itemsTexto(pedido)}\n\n${entregaTexto(pedido)}\n\n${pago}${pie}`,
+    texto: `${titulo}\n\n¡Gracias, ${pedido.nombre}! Este es el detalle de tu compra.\n\n${itemsTexto(pedido)}\n\n${entregaTexto(pedido)}\n\n${pago.texto}${pie}`,
   };
 }
 
@@ -115,7 +152,30 @@ export function mailAvisoPedidoNuevo(pedido) {
   };
 }
 
-// 3. Al cliente, cuando en el panel se marca "Pagado"
+// 2b. A la tienda, cuando Mercado Pago aprueba un pago: hay que preparar el pedido
+export function mailAvisoPagoAprobado(pedido) {
+  const titulo = `Pago aprobado: pedido n.º ${pedido.id}`;
+  const url = `${config.urlFront}/admin/pedidos`;
+  const detalle = `${pedido.nombre} pagó ${precio(pedido.total)} con Mercado Pago (pago n.º ${pedido.mpPagoId}). ${pedido.entrega === "retiro" ? "Retira en el local." : `Envío a ${pedido.direccion}.`}`;
+  return {
+    asunto: `${titulo} · ${precio(pedido.total)}`,
+    html: armar({ titulo, intro: escapar(detalle), cuerpo: tablaItems(pedido), boton: { texto: "Ver en el panel", url } }),
+    texto: `${titulo}\n\n${detalle}\n\n${itemsTexto(pedido)}\n\nVer en el panel: ${url}`,
+  };
+}
+
+// 2c. A la tienda, en el caso raro de que se pague un pedido que ya estaba cancelado
+export function mailAvisoPagoDePedidoCancelado(pedido, idPago) {
+  const titulo = `Revisar: se pagó el pedido cancelado n.º ${pedido.id}`;
+  const detalle = `Mercado Pago aprobó el pago n.º ${idPago} (${precio(pedido.total)}) de un pedido que ya estaba cancelado, probablemente porque venció justo mientras pagaba. Si hay stock, reactivalo desde el panel; si no, devolvé el dinero desde tu cuenta de Mercado Pago y avisale a ${pedido.nombre} (${pedido.email}).`;
+  return {
+    asunto: titulo,
+    html: armar({ titulo, intro: escapar(detalle), cuerpo: tablaItems(pedido), boton: { texto: "Ver en el panel", url: `${config.urlFront}/admin/pedidos` } }),
+    texto: `${titulo}\n\n${detalle}\n\n${itemsTexto(pedido)}`,
+  };
+}
+
+// 3. Al cliente, cuando se confirma el pago (Mercado Pago lo aprueba o en el panel se marca "Pagado")
 export function mailPagoConfirmado(pedido) {
   const titulo = `Confirmamos el pago de tu pedido n.º ${pedido.id}`;
   const sigue =

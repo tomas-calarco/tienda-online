@@ -82,3 +82,6 @@ export function crearPedido({ datos, lineas }) {
     datos: { ...datos, items: lineas.map((l) => ({ slug: l.producto.id, cantidad: l.cantidad })) },
   });
 }
+
+// Página de vuelta de Mercado Pago: el servidor le pregunta a Mercado Pago cómo quedó el pago (no le creemos a la dirección)
+export const verificarPago = (pedido, orden) => pedirApi("/pagos/verificar", { metodo: "POST", datos: { pedido, orden } });

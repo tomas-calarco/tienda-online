@@ -3,6 +3,7 @@ import { Router } from "express";
 import { db } from "../db.js";
 import { avisarCambioDeEstado } from "../mails/avisos.js";
 import { ErrorConEstado } from "../middlewares/errores.js";
+import { vencerSiToca } from "../pagos/pedidos-pagos.js";
 import { requiereAdmin } from "../middlewares/requiere-admin.js";
 import { estaBloqueado, limpiarIntentos, sumarIntento } from "../seguridad/limite-intentos.js";
 import { crearToken, NOMBRE_COOKIE, opcionesCookie } from "../seguridad/sesion.js";
@@ -108,6 +109,7 @@ async function revisarSlugLibre(slug, idPropio) {
 // numero: el número exacto del pedido. q: busca en el nombre o el email del cliente.
 rutasAdmin.get("/pedidos", async (req, res) => {
   const { estado, numero, q } = esquemaFiltrosPedidos.parse(req.query);
+  await vencerSiToca(); // así la lista ya muestra cancelados los pedidos vencidos
   res.json(
     await db.pedido.findMany({
       where: {
@@ -123,6 +125,7 @@ rutasAdmin.get("/pedidos", async (req, res) => {
       orderBy: { creado: "desc" },
       take: 200, // como mucho 200 por vez, para que la página no se vuelva lenta
       include: { items: true },
+      omit: { origen: true }, // la huella de la conexión solo sirve para el límite de pedidos
     }),
   );
 });
@@ -130,7 +133,7 @@ rutasAdmin.get("/pedidos", async (req, res) => {
 // GET /api/admin/pedidos/:id
 rutasAdmin.get("/pedidos/:id", async (req, res) => {
   const id = esquemaId.parse(req.params.id);
-  const pedido = await db.pedido.findUnique({ where: { id }, include: { items: true } });
+  const pedido = await db.pedido.findUnique({ where: { id }, include: { items: true }, omit: { origen: true } });
   if (!pedido) throw new ErrorConEstado(404, "No existe ese pedido.");
   res.json(pedido);
 });
@@ -138,6 +141,7 @@ rutasAdmin.get("/pedidos/:id", async (req, res) => {
 // PATCH /api/admin/pedidos/:id { estado }
 // Si un pedido se cancela, las unidades vuelven al stock (y si se reactiva, se vuelven a descontar).
 // Al pasar a "pagado", "enviado", "listo para retirar" o "cancelado" se le manda un mail al cliente; la respuesta dice qué pasó con ese mail.
+// ("En preparación" no lleva mail: el de "pagado" ya le dice que lo estamos preparando.)
 rutasAdmin.patch("/pedidos/:id", async (req, res) => {
   const id = esquemaId.parse(req.params.id);
   const { estado } = esquemaEstadoPedido.parse(req.body);
@@ -171,7 +175,13 @@ rutasAdmin.patch("/pedidos/:id", async (req, res) => {
         if (count === 0) throw new ErrorConEstado(409, `No hay stock suficiente de ${item.nombre} para reactivar el pedido.`);
       }
     }
-    const actualizado = await tx.pedido.update({ where: { id }, data: { estado }, include: { items: true } });
+    const actualizado = await tx.pedido.update({
+      where: { id },
+      // Si se reactiva un pedido cancelado, ya no vence solo (lo reactivó alguien a mano)
+      data: { estado, ...(actual.estado === "cancelado" && { venceEl: null }) },
+      include: { items: true },
+      omit: { origen: true },
+    });
     return { pedido: actualizado, anterior: actual.estado };
   });
 

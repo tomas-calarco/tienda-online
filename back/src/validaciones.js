@@ -23,7 +23,8 @@ export const esquemaPedido = z
     entrega: z.enum(["envio", "retiro"], "Elegí si te lo enviamos o lo retirás."),
     // La dirección solo hace falta para el envío (se revisa más abajo)
     direccion: z.string().trim().max(300, "Máximo 300 caracteres.").default(""),
-    metodoPago: z.enum(["mercadopago", "tarjeta", "transferencia"], "Elegí cómo vas a pagar."),
+    // "tarjeta" ya no se ofrece: con Mercado Pago también se paga con tarjeta
+    metodoPago: z.enum(["mercadopago", "transferencia"], "Elegí cómo vas a pagar."),
     // Del carrito solo tomamos qué producto y cuántos: el precio lo pone el servidor
     items: z
       .array(
@@ -91,13 +92,19 @@ export const esquemaCambioRapido = z
   .strict()
   .refine((d) => d.precio !== undefined || d.stock !== undefined || d.activo !== undefined, "No hay nada para cambiar.");
 
-const estadosPedido = ["pendiente", "pagado", "enviado", "listo_para_retirar", "entregado", "cancelado"];
+const estadosPedido = ["pendiente", "pagado", "en_preparacion", "enviado", "listo_para_retirar", "entregado", "cancelado"];
 
 export const esquemaEstadoPedido = z.object({
   estado: z.enum(estadosPedido),
 });
 
 export const esquemaId = z.coerce.number().int().positive();
+
+// La página de vuelta de Mercado Pago: qué pedido y qué orden (los dos, para no mostrar pedidos ajenos)
+export const esquemaVerificarPago = z.object({
+  pedido: z.coerce.number().int().positive().max(2_147_483_647),
+  orden: z.string().trim().regex(/^[A-Za-z0-9]{1,64}$/, "Orden inválida."),
+});
 
 // Filtros de la lista de pedidos del admin (vienen en la dirección). Los vacíos se ignoran.
 const vacioAUndefined = (v) => (typeof v === "string" && v.trim() === "" ? undefined : v);

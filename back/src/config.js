@@ -27,6 +27,10 @@ if (!claveBrevo || !remitente) {
   console.warn("Mails desactivados: faltan BREVO_API_KEY o MAIL_REMITENTE (ver README).");
 }
 
+// Mercado Pago (modo prueba). Opcional: si falta el token, el checkout ofrece solo transferencia.
+const tokenMp = process.env.MP_ACCESS_TOKEN || "";
+if (!tokenMp) console.warn("Mercado Pago desactivado: falta MP_ACCESS_TOKEN (ver README).");
+
 export const config = {
   puerto: Number(process.env.PORT) || 3000,
   urlFront: obligatoria("FRONT_URL"),
@@ -37,6 +41,14 @@ export const config = {
     remitente, // tiene que estar verificado en Brevo
     avisos: process.env.MAIL_AVISO_ADMIN || remitente, // a dónde llega el aviso de cada pedido nuevo
   },
+  mercadoPago: {
+    activo: Boolean(tokenMp),
+    token: tokenMp,
+    // Clave para comprobar que los avisos (webhooks) los manda Mercado Pago. Opcional: igual cada pago se consulta a Mercado Pago antes de creerle.
+    secretoWebhook: process.env.MP_WEBHOOK_SECRET || "",
+  },
+  // Clave del cron diario de Vercel que cancela los pedidos vencidos (sin clave, esa ruta no hace nada)
+  secretoCron: process.env.CRON_SECRET || "",
   // En Vercel siempre es producción (Vercel define la variable VERCEL): cookie solo por HTTPS y trust proxy
   enProduccion: process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL),
 };
