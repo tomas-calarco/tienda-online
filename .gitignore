@@ -4,3 +4,7 @@ node_modules/
 dist/
 build/
 .DS_Store
+
+# Tests automáticos (Playwright)
+test-results/
+playwright-report/

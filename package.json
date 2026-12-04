@@ -1,6 +1,13 @@
 {
   "name": "tienda-online",
   "private": true,
-  "description": "tomy.glow: front (front/) y API (back/). Este archivo solo existe para publicar en Vercel.",
-  "type": "module"
+  "description": "tomy.glow: front (front/) y API (back/). Este archivo sirve para publicar en Vercel y para correr los tests automáticos (tests/).",
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:informe": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
 }
